@@ -1,7 +1,7 @@
 import logging
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from email.message import EmailMessage, Message
 from email.utils import parseaddr
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
@@ -24,6 +24,8 @@ class OffreMail:
     texte: str
     # Identifiant stable quand le lien porte un jeton propre au destinataire.
     ident: str = ""
+    # Sujet du mail, gardé seulement quand il porte la requête de l'alerte (Jobtome, LinkedIn).
+    sujet: str = ""
 
 
 def lien_propre(url: str) -> str:
@@ -116,12 +118,18 @@ ANALYSEURS: dict[str, Callable[[EmailMessage], list[OffreMail]]] = {
     "jobtomealert.com": _jobtome,
     "linkedin.com": _linkedin,
 }
+# Sujet = requête de l'alerte. Indeed : intitulé de la première offre, il fausserait les autres.
+_SUJET_UTILE = {"jobtomealert.com", "linkedin.com"}
 
 
 def analyser(msg: Message) -> list[OffreMail]:
     domaine = parseaddr(str(msg["From"] or ""))[1].rpartition("@")[2].lower()
     for suffixe, analyseur in ANALYSEURS.items():
         if domaine == suffixe or domaine.endswith("." + suffixe):
-            return analyseur(msg)  # type: ignore[arg-type]
+            offres = analyseur(msg)  # type: ignore[arg-type]
+            if suffixe not in _SUJET_UTILE:
+                return offres
+            sujet = str(msg["Subject"] or "")
+            return [replace(o, sujet=sujet) for o in offres]
     log.info("Expéditeur d'alerte non géré : %s", domaine or "inconnu")
     return []

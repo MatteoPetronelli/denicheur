@@ -17,8 +17,8 @@ FENETRE = timedelta(days=7)
 log = logging.getLogger(__name__)
 
 
-def piste_du_titre(titre: str) -> Piste:
-    return piste_dans(titre) or Piste.AUTRE
+def piste_du_titre(titre: str, sujet: str = "") -> Piste:
+    return piste_dans(titre) or piste_dans(sujet) or Piste.AUTRE
 
 
 def _geocoder(http: httpx.Client, ville: str, dep: str) -> tuple[float, float] | None:
@@ -46,7 +46,7 @@ def _offre(o: OffreMail, coord: tuple[float, float] | None) -> Offre:
         commune=o.ville or None,
         lat=lat,
         lon=lon,
-        piste=piste_du_titre(o.titre),
+        piste=piste_du_titre(o.titre, o.sujet),
         duree_mois=None,
         debut=None,
         niveau_diplome=None,

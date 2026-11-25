@@ -145,3 +145,9 @@ def test_linkedin_une_offre_sans_lieu_lisible_est_ignoree():
         "Entreprise\nParis, Île-de-France, France\nVoir l’offre d’emploi : https://www.linkedin.com/comm/jobs/view/456\n"
     )
     assert analyser(msg) == []
+
+
+def test_sujet_gardé_pour_jobtome_et_linkedin_pas_pour_indeed():
+    assert {o.sujet for o in analyser(_charger("jobtome_1.eml"))} == {"☕ 17 nouvelles offres pour vous"}
+    assert all("alerte Emploi" in o.sujet for o in analyser(_charger("linkedin_1.eml")))
+    assert {o.sujet for o in analyser(_charger("indeed_1.eml"))} == {""}

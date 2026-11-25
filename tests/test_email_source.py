@@ -48,6 +48,26 @@ def test_pistes_par_mots_du_titre():
     assert piste_du_titre("Développeur full stack (H/F)") == Piste.AUTRE
 
 
+def test_piste_depuis_le_sujet_titre_prioritaire():
+    assert piste_du_titre("Développeur Python", "Stage développeur / Paris") == Piste.STAGE
+    assert piste_du_titre("Alternance Python", "Stage développeur") == Piste.ALTERNANCE
+    assert piste_du_titre("Développeur Python", "17 nouvelles offres pour vous") == Piste.AUTRE
+
+
+def _avec_sujet(nom, sujet):
+    msg = email.message_from_binary_file((EMAILS / nom).open("rb"), policy=email.policy.default)
+    del msg["Subject"]
+    msg["Subject"] = sujet
+    return lambda since: [msg]
+
+
+def test_sujet_jobtome_donne_la_piste_mais_pas_celui_d_indeed():
+    jobtome = collecter(CONFIG, NOW, _avec_sujet("jobtome_1.eml", "Stage développeur - 18 postes"), _http([]))
+    assert {o.piste for o in jobtome} == {Piste.STAGE}
+    indeed = collecter(CONFIG, NOW, _avec_sujet("indeed_1.eml", "Stage développeur"), _http([]))
+    assert Piste.AUTRE in {o.piste for o in indeed}
+
+
 def test_offres_normalisees():
     appels: list[str] = []
     offres = collecter(CONFIG, NOW, _mails("indeed_2.eml"), _http(appels))

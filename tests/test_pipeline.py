@@ -131,10 +131,25 @@ def test_lieu_a_verifier_woodoo_vrai_itic_faux():
         ({"titre": "Développeur Senior"}, "mot_exclu:senior"),
         ({"titre": "Comptable"}, "mots_cles_absents"),
         ({"teletravail": True}, "teletravail"),
+        ({"description": "Formation Bac+5 en informatique"}, "diplome_trop_eleve"),
+        ({"description": "Master 2 exigé"}, "diplome_trop_eleve"),
     ],
 )
 def test_motifs_prefiltre(kw, motif):
     assert prefiltrer([_offre(**kw)], cfg, NOW)[0].motif_rejet == motif
+
+
+@pytest.mark.parametrize("texte", ["Bac+3 à Bac+5", "Bac +3/+5", "Licence ou Master 1", "Bac+2 minimum"])
+def test_bac_3_prime_sur_bac_5(texte):
+    assert prefiltrer([_offre(description=texte)], cfg, NOW)[0].motif_rejet is None
+
+
+def test_diplome_apres_mots_cles_et_avant_teletravail():
+    o = _offre(titre="Comptable", description="Bac+5", teletravail=True)
+    assert prefiltrer([o], cfg, NOW)[0].motif_rejet == "mots_cles_absents"
+    assert prefiltrer([_offre(description="Bac+5", teletravail=True)], cfg, NOW)[0].motif_rejet == (
+        "diplome_trop_eleve"
+    )
 
 
 def test_age_limite_30_jours_conservee():

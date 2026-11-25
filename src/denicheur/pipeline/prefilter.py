@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 
 from denicheur.config import Config
 from denicheur.models import Offre, Piste
+from denicheur.pipeline.diplome import diplome_trop_eleve
 from denicheur.pipeline.normalize import normaliser_texte as norm
 
 
@@ -23,6 +24,8 @@ def _motif(o: Offre, config: Config, now: datetime) -> str | None:
             return f"mot_exclu:{norm(mot)}"
     if not any(_mot(m, titre) for m in config.mots_cles_titre):
         return "mots_cles_absents"
+    if diplome_trop_eleve(f"{o.titre} {o.description}"):
+        return "diplome_trop_eleve"
     if o.teletravail and not config.inclure_teletravail:
         return "teletravail"
     return None
