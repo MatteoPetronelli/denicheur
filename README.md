@@ -211,6 +211,8 @@ Ne jamais changer le modèle ni les options entre deux requêtes du même type (
 | `py scripts/make_fixture.py` | Régénère `tests/fixtures/lba_search.json` depuis `data/ft_test_results.json` |
 | `py scripts/compare_modeles.py` | Compare des modèles Ollama sur des offres étiquetées |
 | `py scripts/test_france_travail.py` | Teste les API (`FT_TEST=offres\|lbb\|entreprises\|alternance` pour un seul test) |
+| `py scripts/demo.py` | Démo d'entretien : recrée une base fictive dans `demo/` et ouvre le tableau sur `http://127.0.0.1:3001` (voir [docs/demo-entretien.md](docs/demo-entretien.md)) |
+| `py scripts/demo.py pipeline` | Run `--mode alternance --dry-run` sur la base de démo, sans Gmail ni Telegram |
 
 `py -m denicheur stats` est déclaré mais pas encore implémenté (il affiche « non implémenté ») ; les statistiques sont dans le tableau de bord et la commande Telegram `/stats`.
 

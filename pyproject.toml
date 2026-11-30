@@ -25,6 +25,9 @@ extend-exclude = [".claude", "docs", "migrations", "scripts/test_france_travail.
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+"scripts/demo_donnees.py" = ["E501"]  # textes de démo : des phrases, pas du code
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "scripts"]

@@ -44,3 +44,6 @@ CLAUDE.local.md
 logs/
 .orchestrator-rules.json
 graphify-out/
+
+# Base de la démo d'entretien (scripts/demo.py)
+demo/
