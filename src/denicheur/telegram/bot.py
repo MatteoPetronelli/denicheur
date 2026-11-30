@@ -15,6 +15,7 @@ from denicheur.clock import paris_now
 from denicheur.config import Config
 from denicheur.db import repo
 from denicheur.models import Entreprise, Offre, ScoreLLM, Statut
+from denicheur.ollama_local import ollama_actif
 from denicheur.redaction.cible import Cible
 from denicheur.redaction.documents import (
     IDENTITE,
@@ -91,7 +92,8 @@ def _generer(deps: BotDeps, etiquette: str, appel: Callable[[], str]) -> str | N
     api = deps.api
     debut = time.monotonic()
     try:
-        texte = appel()
+        with ollama_actif(deps.config.llm.url):
+            texte = appel()
     except OllamaIndisponible:
         log.warning("rédaction %s : Ollama indisponible", etiquette)
         api.send_message(fr.ECHEC_OLLAMA)

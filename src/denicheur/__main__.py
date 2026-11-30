@@ -15,6 +15,7 @@ from denicheur.db.base import make_engine, migrer
 from denicheur.entreprises.csv_import import importer_csv
 from denicheur.entreprises.service import actualiser_entreprises
 from denicheur.mail.imap import lire_alertes
+from denicheur.ollama_local import ollama_actif
 from denicheur.pipeline.run import MODES, Deps, Source, executer
 from denicheur.redaction.documents import DOSSIER_LETTRES
 from denicheur.redaction.gmail_drafts import Piece, creer_brouillon
@@ -96,7 +97,8 @@ def _run(mode: str, dry_run: bool, secrets: Secrets) -> int:
             sources_stage=sources_stage,
             actualiser_entreprises=_entreprises(http),
         )
-        bilan = executer(mode, deps, datetime.now(UTC))
+        with ollama_actif(config.llm.url):
+            bilan = executer(mode, deps, datetime.now(UTC))
     print(
         f"Collectées {bilan.collectees} · retenues {bilan.retenues} · notées {bilan.scorees} · "
         f"notifiées {bilan.notifiees}" + (" (dry-run : aucun envoi)" if dry_run else "")

@@ -293,9 +293,9 @@ def test_erreur_stage_isolee_et_sans_cle(env):
 
 def test_run_auto_cumule_alternance_et_stage(env):
     b = env.run(T0, sources_stage=SourceStage().dict, api=None)
-    assert (b.collectees, b.retenues) == (16 + 50, 2 + 45)
+    assert (b.collectees, b.retenues) == (16 + 50, 2 + 47)
     ligne = env.ligne()
-    assert (ligne["offres_collectees"], ligne["offres_retenues"]) == (66, 47)
+    assert (ligne["offres_collectees"], ligne["offres_retenues"]) == (66, 49)
 
 
 # --- boutons et rappel J+7 ---

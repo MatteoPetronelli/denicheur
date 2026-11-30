@@ -1,5 +1,7 @@
 """Fixtures partagées entre fichiers de tests."""
 
+import contextlib
+
 import pytest
 
 
@@ -10,3 +12,9 @@ def profil(tmp_path):
     (tmp_path / "profil.md").write_text("PROFIL-SENTINELLE", encoding="utf-8")
     (tmp_path / "cv_stage.md").write_text("CV-SECRET 06 13 72 02 11 moi@exemple.fr", encoding="utf-8")
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def _sans_vrai_ollama(monkeypatch):
+    """Les tests du bot ne doivent jamais démarrer ni arrêter un vrai Ollama."""
+    monkeypatch.setattr("denicheur.telegram.bot.ollama_actif", lambda _url: contextlib.nullcontext())

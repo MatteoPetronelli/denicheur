@@ -139,6 +139,22 @@ def test_motifs_prefiltre(kw, motif):
     assert prefiltrer([_offre(**kw)], cfg, NOW)[0].motif_rejet == motif
 
 
+@pytest.mark.parametrize(
+    "titre",
+    [
+        "Alternance Développeur Rust",
+        "Rust Engineer",
+        "Ingénieur C++ (H/F)",
+        "Alternant DevOps",
+        "Développeur C# .NET",
+        "Technicien réseau",
+        "Alternance Cybersécurité",
+    ],
+)
+def test_titres_techniques_non_rejetes_pour_mots_cles(titre):
+    assert prefiltrer([_offre(titre=titre)], cfg, NOW)[0].motif_rejet is None
+
+
 @pytest.mark.parametrize("texte", ["Bac+3 à Bac+5", "Bac +3/+5", "Licence ou Master 1", "Bac+2 minimum"])
 def test_bac_3_prime_sur_bac_5(texte):
     assert prefiltrer([_offre(description=texte)], cfg, NOW)[0].motif_rejet is None

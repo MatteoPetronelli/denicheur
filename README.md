@@ -99,7 +99,7 @@ Aucun scraping de pages protégées, aucun contournement de CAPTCHA, aucun envoi
 
 - Windows 10/11 (le Planificateur de tâches et les scripts `.ps1` sont propres à Windows).
 - Python 3.12 ou plus récent avec le lanceur `py`.
-- [Ollama](https://ollama.com) installé et lancé (`http://localhost:11434`), avec le modèle `llama3.1:8b`.
+- [Ollama](https://ollama.com) installé (`http://localhost:11434`), avec le modèle `llama3.1:8b`. `run` et le bot le démarrent à la demande et l'arrêtent ensuite (il garde ~2 Go de RAM au repos) : désactiver son démarrage automatique à l'ouverture de session (Gestionnaire des tâches › Démarrage), sinon l'icône de la barre des tâches le relance. Un Ollama déjà lancé à la main n'est jamais arrêté.
 - Node.js 22 ou plus récent (uniquement pour le tableau de bord).
 - Un bot Telegram créé avec @BotFather (jeton et `chat_id`).
 - Une clé API La bonne alternance (gratuite).
@@ -542,7 +542,7 @@ Aucun test ne fait d'appel réseau : les API sont simulées avec des fixtures. C
 | Le bot ne répond plus | Tâche arrêtée ou deux bots en même temps | `Get-ScheduledTask -TaskName 'DenicheurBot'`, `logs\bot.log`, `Stop-ScheduledTask` puis `Start-ScheduledTask` |
 | Une fenêtre PowerShell ou cmd s'ouvre au démarrage | Anciennes tâches (avant le mode `S4U`) | Relancer `installer_taches.ps1`, vérifier `LogonType` = `S4U` |
 | Tâches réactivées toutes seules | `installer_taches.ps1` relancé | Le script réactive tout (`-Force`) : désactiver à nouveau |
-| Erreur Ollama / scoring impossible | Ollama non lancé ou modèle absent | Lancer Ollama, `ollama pull llama3.1:8b`, vérifier `http://localhost:11434` |
+| Erreur Ollama / scoring impossible | Ollama introuvable ou modèle absent | Vérifier que `ollama` est installé (PATH ou `%LOCALAPPDATA%\Programs\Ollama`), `ollama pull llama3.1:8b`, vérifier `http://localhost:11434` |
 | Run interrompu après 15 min | `llm_max_duree_run_s` atteint | Normal, les offres restantes seront notées au run suivant |
 | Source LBA ignorée | `LBA_API_KEY` vide | Renseigner la clé dans `.env` |
 | Source e-mail ignorée | Variables Gmail absentes | Renseigner `GMAIL_USER` et `GMAIL_APP_PASSWORD` |
