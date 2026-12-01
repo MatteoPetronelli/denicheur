@@ -245,9 +245,10 @@ def test_scorer_factice_respecte_le_protocole():
     assert ScorerFactice().scorer(_offre(), JOUR)[0].score == 50
 
 
-def test_prompt_ne_penalise_pas_une_fourchette_incluant_bac3():
+def test_prompt_ne_penalise_pas_bac_5():
     s = system_scoring()
-    assert "fourchette" in s and "plus haut niveau accepté" in s
+    assert "Bac+5" in s and "jamais de malus ni d'alerte sur le niveau" in s
+    assert "reçoit un malus et une alerte sur le niveau" not in s
     assert "niveau maximal accepté" in user_message(_offre(), JOUR)
 
 

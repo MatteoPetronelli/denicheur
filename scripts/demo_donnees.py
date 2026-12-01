@@ -597,7 +597,7 @@ REJETEES = [
     ("Gestionnaire de paie", 11, "mots_cles_absents"),
     ("Développeur web confirmé", 4, "mot_exclu:confirme"),
     ("Manager d'équipe technique", 7, "mot_exclu:manager"),
-    ("Alternance ingénieur logiciel Bac+5", 18, "diplome_trop_eleve"),
+    ("Alternance développeur senior", 18, "mot_exclu:senior"),
     ("Développeur React à Lyon", 1, "hors_zone"),
     ("Développeur Python à Lille", 16, "hors_zone"),
     ("Développeur full stack 100 % télétravail", 10, "teletravail"),

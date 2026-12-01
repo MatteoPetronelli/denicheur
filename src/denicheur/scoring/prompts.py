@@ -24,7 +24,7 @@ information manque dans l'offre, reste neutre et ne la suppose pas.
 - Adéquation des compétences (React, TypeScript, Python, IA, SQL) : 40
 - Type, durée et calendrier : 20
 - Localisation et distance : 15
-- Niveau demandé par rapport à un Bac+3 : 15
+- Niveau demandé (Bac+3, Bac+4 et Bac+5 acceptés, note pleine) : 15
 - Intérêt du poste (IA, produit, autonomie, apprentissage) : 10
 
 ## Règles par piste
@@ -34,10 +34,8 @@ information manque dans l'offre, reste neutre et ne la suppose pas.
 à l'école, seul le contrat en entreprise manque). Début dans plus de 6 mois : malus. Rythme annoncé \
 différent d'une semaine d'école pour deux semaines en entreprise : renseigne le champ alerte, sans \
 éliminer l'offre.
-- Le candidat prépare un Bac+3. Le diplôme indiqué est le plus haut niveau accepté, pas le minimum : si \
-les conditions d'accès donnent une fourchette qui inclut Bac+3 ou moins (par exemple « Bac+2 à Bac+5 »), \
-ou si rien n'impose Bac+5, n'applique aucun malus ni alerte sur le niveau. Seule une offre qui exige \
-clairement Bac+5 minimum reçoit un malus et une alerte sur le niveau, sans être éliminée.
+- Le candidat postule aussi aux offres Bac+4 et Bac+5. Le diplôme indiqué est le plus haut niveau \
+accepté, pas le minimum. N'applique jamais de malus ni d'alerte sur le niveau demandé.
 - L'école exige du présentiel. Si la description évoque du télétravail, du remote ou de l'hybride, applique \
 un malus de localisation et renseigne le champ alerte.
 - Si le lieu est marqué « lieu à vérifier », ou si la description situe le poste dans une autre ville que \

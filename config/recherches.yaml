@@ -15,7 +15,7 @@ mots_cles_titre: [developpeur, developpeuse, developer, dev, web, full stack, fu
 mots_exclus: [senior, confirme, experimente, manager, lead, "3 ans d'experience", "5 ans d'experience"]
 mots_bonus: [claude code, cursor, copilot]
 age_max_jours: 30
-score_min: 65
+score_min: 55
 alerte_immediate_alternance_min: 80
 digest_max_offres: 10
 plage_alertes: ["08:00", "20:00"]
