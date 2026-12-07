@@ -4,6 +4,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from denicheur import messages_fr as fr
 from denicheur.config import load_config
 from denicheur.db import repo
 from denicheur.db.base import make_engine, migrer
@@ -352,7 +353,8 @@ def test_brouillon_repond_attente_puis_genere_enregistre_et_envoie_avec_le_bouto
     (ligne,) = _brouillons(session)
     assert ligne["type"] == "email" and ligne["contenu"] == TEXTE and ligne["gmail_draft"] is False
     texte, clavier = _texte_du_message(api)
-    assert clavier == clavier_brouillon(ligne["id"])
+    assert clavier == clavier_brouillon(ligne["id"], f"p:{oid}")
+    assert texte.endswith(fr.rappel_suivi(entreprise=False))
     assert "Corps &lt;b&gt;piégé&lt;/b&gt; &amp; accentué." in texte and "<b>piégé</b>" not in texte
     assert PROFIL_LIGNE in texte
     assert repo.statut_de(session, oid) is Statut.INTERESSANTE
@@ -434,7 +436,7 @@ def test_depot_gmail_une_fois_sans_ligne_de_profil_puis_clavier_inerte(session):
     _lancer(session, api, deposer=depot)
     assert depot.depots == [("Candidature : Dev 1", "Madame, Monsieur,\n\nCorps <b>piégé</b> & accentué.")]
     assert api.de_type("answer_callback")[0][2] == "📥 Brouillon Gmail créé"
-    assert api.de_type("edit_keyboard") == [("edit_keyboard", 55, clavier_depose())]
+    assert api.de_type("edit_keyboard") == [("edit_keyboard", 55, clavier_depose(f"p:{oid}"))]
     assert repo.lire_brouillon(session, bid).depose is True
 
 
@@ -498,8 +500,8 @@ def test_relance_genere_enregistre_marque_relancee_et_propose_le_depot(session):
     (ligne,) = _brouillons(session)
     assert ligne["type"] == "relance"
     assert repo.statut_de(session, oid) is Statut.RELANCEE
-    _, clavier = _texte_du_message(api)
-    assert clavier == clavier_brouillon(ligne["id"])
+    texte, clavier = _texte_du_message(api)
+    assert clavier == clavier_brouillon(ligne["id"]) and "👉" not in texte
 
 
 def test_seconde_relance_refusee_sans_nouvel_appel_au_modele(session):
@@ -589,7 +591,8 @@ def test_lettre_ecrit_les_deux_fichiers_les_envoie_puis_propose_le_depot(session
     ] == b"%PDF"
     assert doc2[1] == "Lettre de motivation ACME.docx" and doc2[2][:2] == b"PK"
     (ligne,) = _brouillons(session)
-    assert ligne["type"] == "lettre" and accompagnement[2] == clavier_brouillon(ligne["id"])
+    assert ligne["type"] == "lettre" and accompagnement[2] == clavier_brouillon(ligne["id"], f"p:{oid}")
+    assert accompagnement[1].endswith(fr.rappel_suivi(entreprise=False)) and "👉" not in texte[1]
     assert (
         "Dev 1" in accompagnement[1] and "ACME" in accompagnement[1] and "Jeanne Exemple" in accompagnement[1]
     )
@@ -881,7 +884,8 @@ def test_brouillon_spontane_repond_attente_genere_enregistre_et_propose_gmail(se
     (ligne,) = _brouillons(session)
     assert ligne["type"] == "spontanee" and ligne["contenu"] == TEXTE and ligne["gmail_draft"] is False
     texte, clavier = _texte_du_message(api)
-    assert clavier == clavier_brouillon(ligne["id"]) and PROFIL_LIGNE in texte
+    assert clavier == clavier_brouillon(ligne["id"], f"e:{eid}") and PROFIL_LIGNE in texte
+    assert texte.endswith(fr.rappel_suivi(entreprise=True))
     assert "<b>piégé</b>" not in texte  # échappé comme pour une offre
     assert repo.statut_de_entreprise(session, eid) is Statut.INTERESSANTE
     assert _ligne_entreprise(session, eid)["contactee_le"] is None
@@ -900,7 +904,8 @@ def test_lettre_d_entreprise_ecrit_les_deux_fichiers_puis_propose_le_depot(sessi
     messages = [a for a in api.appels if a[0] == "send_message"]
     assert PROFIL_LIGNE in messages[0][1]
     (ligne,) = _brouillons(session)
-    assert ligne["type"] == "lettre" and messages[1][2] == clavier_brouillon(ligne["id"])
+    assert ligne["type"] == "lettre" and messages[1][2] == clavier_brouillon(ligne["id"], f"e:{eid}")
+    assert messages[1][1].endswith(fr.rappel_suivi(entreprise=True))
     assert "candidature spontanée" in messages[1][1] and "SOC1" in messages[1][1]
     assert "Jeanne Exemple" in messages[1][1] and "poste" not in messages[1][1]
     pdf = api.de_type("send_document")[0]
@@ -1077,3 +1082,38 @@ def test_depot_gmail_d_une_lettre_spontanee_identite_absente_aucun_depot(session
     depot = FauxDepot()
     _lancer(session, api, deposer=depot, **options)
     assert depot.depots == [] and repo.lire_brouillon(session, bid).depose is False
+
+
+def test_je_postule_depuis_le_message_de_rappel_demarre_le_suivi(session):
+    oid = _notee(session)
+    api = FauxAPI([_bouton(10, f"b:{oid}")])
+    _lancer(session, api, redacteur=FauxRedacteur(api))
+    _, clavier = _texte_du_message(api)
+    suivi = clavier["inline_keyboard"][-1][0]["callback_data"]
+    api = FauxAPI([_bouton(11, suivi, message_id=99)])
+    _lancer(session, api)
+    assert _statut(session, oid) is Statut.CANDIDATURE_ENVOYEE
+    ligne = session.execute(select(candidatures)).mappings().one()
+    assert ligne["envoyee_le"] == datetime(2026, 11, 16, 9, 0)
+    assert api.de_type("edit_keyboard") == [("edit_keyboard", 99, clavier_envoyee())]
+
+
+def test_depot_gmail_d_une_relance_sans_bouton_de_suivi(session):
+    oid = _envoyee(session)
+    bid = repo.enregistrer_brouillon(session, oid, "relance", TEXTE, NOW)
+    session.commit()
+    api = FauxAPI([_bouton(10, f"g:{bid}", message_id=55)])
+    _lancer(session, api, deposer=FauxDepot())
+    assert api.de_type("edit_keyboard") == [("edit_keyboard", 55, clavier_depose())]
+
+
+def test_depot_gmail_d_une_lettre_corps_sans_rappel(session, lettres):
+    options, _ = lettres
+    oid = _notee(session)
+    bid = repo.enregistrer_brouillon(session, oid, "lettre", TEXTE, NOW)
+    session.commit()
+    depot = FauxDepot()
+    api = FauxAPI([_bouton(10, f"g:{bid}")])
+    _lancer(session, api, deposer=depot, **options)
+    ((_, corps),) = depot.depots
+    assert "👉" not in corps and "Je postule" not in corps

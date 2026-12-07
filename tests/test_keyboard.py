@@ -99,3 +99,16 @@ def test_lire_donnee_d_entreprise(action):
 @pytest.mark.parametrize("donnee", ["s:abc", "e:1;2", "t:", "i:-1", "s:1234567890", "S:1", "e:1 "])
 def test_lire_donnee_d_entreprise_invalide(donnee):
     assert lire_donnee(donnee) is None
+
+
+def _boutons(clavier):
+    return [(b["text"], b["callback_data"]) for ligne in clavier["inline_keyboard"] for b in ligne]
+
+
+@pytest.mark.parametrize(("suivi", "libelle"), [("p:3", "✅ Je postule"), ("e:4", "✅ Envoyée")])
+def test_clavier_brouillon_et_depose_portent_le_bouton_de_suivi(suivi, libelle):
+    assert _boutons(clavier_brouillon(7, suivi)) == [
+        ("📥 Créer le brouillon Gmail", "g:7"),
+        (libelle, suivi),
+    ]
+    assert _boutons(clavier_depose(suivi)) == [("✅ Brouillon Gmail créé", "noop"), (libelle, suivi)]

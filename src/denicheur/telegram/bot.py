@@ -109,9 +109,16 @@ def _generer(deps: BotDeps, etiquette: str, appel: Callable[[], str]) -> str | N
     return texte
 
 
+def _suivi(type_: str, offre_id: int | None, entreprise_id: int | None) -> str | None:
+    """Donnée du bouton de suivi ; une relance concerne une candidature déjà envoyée."""
+    if type_ == "relance":
+        return None
+    return f"p:{offre_id}" if offre_id is not None else f"e:{entreprise_id}"
+
+
 def _livrer(
     deps: BotDeps, texte: str, type_: str, cible: Cible, identite: Identite | None,
-    enregistrer: Callable[[], int],
+    enregistrer: Callable[[], int], suivi: str | None,
 ) -> None:  # fmt: skip
     """Écrit les fichiers d'une lettre, enregistre le brouillon, puis envoie texte et fichiers."""
     api = deps.api
@@ -131,16 +138,15 @@ def _livrer(
             return
     brouillon_id = enregistrer()
     deps.session.commit()
+    rappel = fr.rappel_suivi(entreprise=suivi.startswith("e:")) if suivi else ""
+    clavier = clavier_brouillon(brouillon_id, suivi)
     if fichiers is None or identite is None:
-        api.send_message(fr.texte_brouillon(type_, texte), clavier_brouillon(brouillon_id))
+        api.send_message(fr.texte_brouillon(type_, texte, rappel), clavier)
         return
     api.send_message(fr.texte_brouillon(type_, texte))  # le texte relu garde la ligne de vérification
     for chemin, mime in zip(fichiers, (PDF, DOCX), strict=True):
         api.send_document(chemin.name, chemin.read_bytes(), mime)
-    api.send_message(
-        fr.accompagnement_telegram(cible.poste, cible.entreprise, identite.nom),
-        clavier_brouillon(brouillon_id),
-    )
+    api.send_message(fr.accompagnement_telegram(cible.poste, cible.entreprise, identite.nom, rappel), clavier)
 
 
 def _rediger(deps: BotDeps, cq: dict[str, Any], offre_id: int, type_: str) -> None:
@@ -179,6 +185,7 @@ def _rediger(deps: BotDeps, cq: dict[str, Any], offre_id: int, type_: str) -> No
     _livrer(
         deps, texte, type_, Cible.depuis_offre(offre), identite,
         lambda: repo.enregistrer_brouillon(session, offre_id, type_, texte, deps.maintenant()),
+        _suivi(type_, offre_id, None),
     )  # fmt: skip
 
 
@@ -219,6 +226,7 @@ def _rediger_entreprise(deps: BotDeps, cq: dict[str, Any], entreprise_id: int, t
         lambda: repo.enregistrer_brouillon_entreprise(
             session, entreprise_id, type_, texte, deps.maintenant(), maximum
         ),
+        _suivi(type_, None, entreprise_id),
     )  # fmt: skip
 
 
@@ -267,7 +275,8 @@ def _deposer(deps: BotDeps, cq: dict[str, Any], brouillon_id: int) -> None:
     repo.marquer_depose(session, brouillon_id)
     session.commit()
     api.answer_callback(cq["id"], fr.CB_DEPOSE)
-    api.edit_keyboard(cq["message"]["message_id"], clavier_depose())
+    suivi = _suivi(brouillon.type, brouillon.offre_id, brouillon.entreprise_id)
+    api.edit_keyboard(cq["message"]["message_id"], clavier_depose(suivi))
 
 
 def _bouton_entreprise(deps: BotDeps, cq: dict[str, Any], action: str, entreprise_id: int) -> None:

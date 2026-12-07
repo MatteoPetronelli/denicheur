@@ -1,5 +1,6 @@
 import pytest
 
+from denicheur import messages_fr as fr
 from denicheur.messages_fr import LIMITE_TELEGRAM, entete_entreprises, format_entreprise
 from denicheur.models import Entreprise
 
@@ -83,3 +84,18 @@ def test_entete_au_singulier_et_au_pluriel():
 def test_au_plus_trois_offres_ouvertes_affichees():
     m = format_entreprise(_e(), [f"Offre {n}" for n in range(1, 6)])
     assert m.count("📌 Offre ouverte aussi :") == 3 and "Offre 3" in m and "Offre 4" not in m
+
+
+def test_rappel_de_suivi_nomme_le_bon_bouton():
+    assert "✅ Je postule" in fr.rappel_suivi(entreprise=False)
+    assert "✅ Envoyée" in fr.rappel_suivi(entreprise=True)
+
+
+def test_le_rappel_n_est_jamais_coupe_par_la_limite_telegram():
+    rappel = fr.rappel_suivi(entreprise=False)
+    longs = [
+        fr.texte_brouillon("email", "a" * 5000, rappel),
+        fr.accompagnement_telegram("p" * 5000, "ACME", "Jeanne Exemple", rappel),
+    ]
+    for message in longs:
+        assert message.endswith(rappel) and len(message) == fr.LIMITE_TELEGRAM

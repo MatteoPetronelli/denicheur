@@ -151,20 +151,27 @@ def message_accompagnement(poste: str | None, entreprise: str | None, nom: str) 
     )
 
 
-def accompagnement_telegram(poste: str | None, entreprise: str | None, nom: str) -> str:
+def rappel_suivi(entreprise: bool) -> str:
+    """Fin d'un message qui porte le bouton de suivi ; Telegram seulement, jamais dans le corps Gmail."""
+    bouton = "✅ Envoyée" if entreprise else "✅ Je postule"
+    return f"\n\n👉 Une fois la candidature envoyée, clique sur {bouton} pour démarrer le suivi."
+
+
+def accompagnement_telegram(poste: str | None, entreprise: str | None, nom: str, rappel: str = "") -> str:
     entete = "✉️ <b>Message d'accompagnement</b>\n\n"
-    return entete + escape(message_accompagnement(poste, entreprise, nom))[: LIMITE_TELEGRAM - len(entete)]
+    corps = escape(message_accompagnement(poste, entreprise, nom))
+    return entete + corps[: LIMITE_TELEGRAM - len(entete) - len(rappel)] + rappel
 
 
 def echec_profil(message: str) -> str:
     return f"⚠️ {_e(message, 200)}"
 
 
-def texte_brouillon(type_: str, texte: str) -> str:
+def texte_brouillon(type_: str, texte: str, rappel: str = "") -> str:
     """Le brouillon à relire, échappé pour Telegram (HTML) et borné sous la limite."""
     titre = "Relance" if type_ == "relance" else "Brouillon d'e-mail"
     entete = f"✍️ <b>{titre}</b>\n\n"
-    return entete + escape(texte)[: LIMITE_TELEGRAM - len(entete)]
+    return entete + escape(texte)[: LIMITE_TELEGRAM - len(entete) - len(rappel)] + rappel
 
 
 def borner(lignes: list[str]) -> str:
