@@ -82,12 +82,21 @@ def lire_score(session: Session, offre_id: int) -> ScoreLLM | None:
     )  # fmt: skip
 
 
+# `offre_id IS NOT NULL` : un suivi d'entreprise a offre_id NULL, et NOT IN avec NULL ne renvoie rien.
+_SANS_SUIVI = offres.c.id.not_in(select(candidatures.c.offre_id).where(candidatures.c.offre_id.is_not(None)))
+
+
 def offres_a_notifier(session: Session, score_min: int, limite: int) -> list[tuple[int, Offre, ScoreLLM]]:
-    """Offres retenues, notées ≥ `score_min`, pas encore notifiées, meilleur score d'abord."""
+    """Offres retenues, notées ≥ `score_min`, ni notifiées ni suivies, meilleur score d'abord."""
     ids = session.execute(
         select(offres.c.id)
         .join(scores, scores.c.offre_id == offres.c.id)
-        .where(offres.c.notifiee_le.is_(None), offres.c.motif_rejet.is_(None), scores.c.score >= score_min)
+        .where(
+            offres.c.notifiee_le.is_(None),
+            offres.c.motif_rejet.is_(None),
+            scores.c.score >= score_min,
+            _SANS_SUIVI,
+        )
         .order_by(scores.c.score.desc(), offres.c.id)
         .limit(limite)
     ).scalars()  # fmt: skip
@@ -305,7 +314,7 @@ def offres_du_jour(session: Session, jour: date) -> list[tuple[int, Offre, Score
         .where(
             offres.c.notifiee_le >= _utc_naif(debut),
             offres.c.notifiee_le < _utc_naif(debut + timedelta(days=1)),
-            offres.c.id.not_in(select(candidatures.c.offre_id).where(candidatures.c.offre_id.is_not(None))),
+            _SANS_SUIVI,
         )
         .order_by(scores.c.score.desc(), offres.c.id)
     ).scalars()  # fmt: skip

@@ -10,7 +10,7 @@ from denicheur.config import load_config
 from denicheur.db import repo
 from denicheur.db.base import make_engine, migrer
 from denicheur.messages_fr import RIEN_DE_NEUF, format_offre
-from denicheur.models import Offre, Piste, ScoreLLM
+from denicheur.models import Offre, Piste, ScoreLLM, Statut
 from denicheur.pipeline.dedupe import cle_dedup
 from denicheur.telegram.api import TelegramAPI, TelegramError
 from denicheur.telegram.digest import envoyer_digest, envoyer_test
@@ -234,3 +234,11 @@ def test_send_document_erreur_sans_url_ni_jeton(statut):
         and "api.telegram.org" not in str(e.value)
         and "sendDocument" in str(e.value)
     )
+
+
+@pytest.mark.parametrize("statut", [Statut.IGNOREE, Statut.INTERESSANTE, Statut.CANDIDATURE_ENVOYEE])
+def test_digest_exclut_une_offre_deja_suivie_meme_jamais_notifiee(session, statut):
+    repo.marquer(session, _stocker(session, 1, 90), statut, NOW)
+    session.commit()
+    vues = []
+    assert envoyer_digest(session, _api(vues), cfg, NOW) == 0
