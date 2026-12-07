@@ -86,6 +86,10 @@ class Config(BaseModel):
     heure_digest: str
     llm: LLMConfig
     entreprises: EntreprisesConfig = Field(default_factory=EntreprisesConfig)
+    # processus qui reportent un `run` ; liste vide = pas de vérification
+    jeux: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = Field(
+        default_factory=list
+    )
 
 
 class Secrets(BaseModel):

@@ -28,3 +28,11 @@ llm:
   llm_max_appels_jour: 150
   llm_max_duree_run_s: 900
 entreprises: { naf: ["62.01Z", "62.02A", "58.29C", "63.11Z"], departements: ["78", "92", "95", "75"], effectif_min: 10, effectif_max: 249, liste_par_jour: 10, brouillons_max_jour: 15, pages_max: 3 }
+# Un de ces processus en cours d'exécution reporte le run au suivant (liste vide : désactivé).
+jeux:
+  - "FortniteClient-Win64-Shipping.exe"
+  - "League of Legends.exe"
+  - "VALORANT-Win64-Shipping.exe"
+  - "Overwatch.exe"
+  - "Minecraft.Windows.exe"
+  - "javaw.exe"  # Minecraft Java ; couvre aussi toute autre application Java : à retirer au besoin

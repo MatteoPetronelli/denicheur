@@ -14,6 +14,7 @@ from denicheur.config import Config, Secrets, load_config, load_secrets
 from denicheur.db.base import make_engine, migrer
 from denicheur.entreprises.csv_import import importer_csv
 from denicheur.entreprises.service import actualiser_entreprises
+from denicheur.jeux import jeu_en_cours
 from denicheur.mail.imap import lire_alertes
 from denicheur.ollama_local import ollama_actif
 from denicheur.pipeline.run import MODES, Deps, Source, executer
@@ -75,6 +76,9 @@ def _entreprises(http_lba: httpx.Client) -> Callable[[Session, Config, datetime]
 def _run(mode: str, dry_run: bool, secrets: Secrets) -> int:
     migrer(secrets.database_url)  # idempotent : un premier run ne plante pas sur une base vide
     config = load_config(CONFIG)
+    if jeu := jeu_en_cours(config.jeux):  # le run horaire suivant rattrapera le travail dû
+        print(f"Run reporté : {jeu} en cours")
+        return 0
     # La clé LBA voyage dans l'en-tête du client ; absente, la source est ignorée.
     cle = {"Authorization": f"Bearer {secrets.lba_api_key}"} if secrets.lba_api_key else {}
     http = httpx.Client(headers=cle)

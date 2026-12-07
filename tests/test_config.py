@@ -162,3 +162,33 @@ def test_liste_par_jour_zero_desactive_la_liste_et_le_negatif_est_rejete(tmp_pat
     f.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     with pytest.raises(ValidationError):
         load_config(f)
+
+
+def test_jeux_livres():
+    jeux = load_config(YAML).jeux
+    assert {
+        "FortniteClient-Win64-Shipping.exe",
+        "League of Legends.exe",
+        "VALORANT-Win64-Shipping.exe",
+        "Overwatch.exe",
+        "Minecraft.Windows.exe",
+        "javaw.exe",
+    } <= set(jeux)
+
+
+def test_jeux_absent_donne_une_liste_vide(tmp_path):
+    data = yaml.safe_load(Path(YAML).read_text(encoding="utf-8"))
+    data.pop("jeux", None)
+    f = tmp_path / "c.yaml"
+    f.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert load_config(f).jeux == []
+
+
+@pytest.mark.parametrize("entree", ["", "   "])
+def test_jeux_entree_vide_rejetee(tmp_path, entree):
+    data = yaml.safe_load(Path(YAML).read_text(encoding="utf-8"))
+    data["jeux"] = [entree]
+    f = tmp_path / "c.yaml"
+    f.write_text(yaml.safe_dump(data), encoding="utf-8")
+    with pytest.raises(ValueError, match="jeux"):
+        load_config(f)

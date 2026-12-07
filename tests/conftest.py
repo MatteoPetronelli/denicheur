@@ -18,3 +18,9 @@ def profil(tmp_path):
 def _sans_vrai_ollama(monkeypatch):
     """Les tests du bot ne doivent jamais démarrer ni arrêter un vrai Ollama."""
     monkeypatch.setattr("denicheur.telegram.bot.ollama_actif", lambda _url: contextlib.nullcontext())
+
+
+@pytest.fixture(autouse=True)
+def _sans_detection_de_jeu(monkeypatch):
+    """Un jeu (ou une application Java) ouvert sur la machine ne doit pas reporter les runs de test."""
+    monkeypatch.setattr("denicheur.__main__.jeu_en_cours", lambda _jeux: None)

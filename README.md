@@ -258,6 +258,8 @@ Le script `scripts/installer_taches.ps1` crée deux tâches pour l'utilisateur c
 
 Les deux tâches sont enregistrées en mode `S4U` (« exécuter même si l'utilisateur n'est pas connecté », sans mot de passe) : elles tournent **sans aucune fenêtre**, ni à l'écran ni dans la barre des tâches. Contrepartie : pas de console à fermer, le bot ne s'arrête que par `Stop-ScheduledTask -TaskName 'DenicheurBot'` et se suit dans `logs\bot.log`. Limite de S4U : pas d'accès réseau avec ton identité Windows (inutile ici). Si l'installation répond « Accès refusé », ouvre PowerShell en administrateur pour cette seule fois.
 
+**Pendant un jeu**, `run` (y compris `--dry-run`) ne fait rien : si un processus de la liste `jeux` de `config/recherches.yaml` tourne, il écrit « Run reporté : … en cours » et le run horaire suivant rattrape le travail. Le bot continue de répondre. Liste vide : vérification désactivée.
+
 Les commandes utilisent l'interpréteur de `.venv\Scripts\python.exe` s'il existe, sinon le `python` du PATH, avec le dépôt comme répertoire de travail.
 
 > Toutes les commandes PowerShell ci-dessous se lancent dans un terminal PowerShell ordinaire (pas besoin d'administrateur, les tâches appartiennent à ton compte).

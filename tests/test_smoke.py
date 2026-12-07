@@ -280,3 +280,28 @@ def test_actualisation_des_entreprises_sans_la_cle_lba_vers_l_api_publique(monke
     assert recu["publique"] is not lba
     recu["recruteurs"]()
     assert appels == [lba]
+
+
+def test_run_reporte_pendant_un_jeu_sans_rien_lancer(tmp_path, monkeypatch, capsys):
+    _env_sans_reseau(tmp_path, monkeypatch)
+    monkeypatch.setattr("denicheur.__main__.jeu_en_cours", lambda _jeux: "Overwatch.exe")
+
+    def interdit(*a, **k):
+        raise AssertionError("travail lancé pendant un jeu")
+
+    monkeypatch.setattr("denicheur.__main__.ollama_actif", interdit)
+    monkeypatch.setattr("denicheur.__main__.executer", interdit)
+    assert main(["run", "--dry-run"]) == 0
+    assert "Run reporté : Overwatch.exe en cours" in capsys.readouterr().out
+    with Session(make_engine(f"sqlite:///{tmp_path / 'run.db'}")) as s:
+        # aucun horodatage écrit : le run suivant rattrape le travail dû
+        assert s.execute(text("select count(*) from executions")).scalar() == 0
+        assert s.execute(text("select count(*) from parametres")).scalar() == 0
+
+
+def test_run_cherche_les_jeux_de_la_configuration(tmp_path, monkeypatch):
+    _env_sans_reseau(tmp_path, monkeypatch)
+    demandes = []
+    monkeypatch.setattr("denicheur.__main__.jeu_en_cours", lambda jeux: demandes.append(jeux))
+    assert main(["run", "--dry-run"]) == 0
+    assert "Overwatch.exe" in demandes[0]
