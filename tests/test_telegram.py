@@ -171,8 +171,8 @@ def test_digest_vide_sans_clavier(session):
 
 
 def test_digest_respecte_le_score_min(session):
-    _stocker(session, 1, 64)
-    _stocker(session, 2, 65)
+    _stocker(session, 1, cfg.score_min - 1)
+    _stocker(session, 2, cfg.score_min)
     vues = []
     assert envoyer_digest(session, _api(vues), cfg, NOW) == 1
     assert "Dev 2" in vues[1][1]["text"]
