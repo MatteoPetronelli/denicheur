@@ -5,6 +5,7 @@ import re
 import time
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import httpx
 
@@ -57,6 +58,40 @@ def _ecart(corps: str, plage: tuple[int, int]) -> int:
     return max(plage[0] - n, n - plage[1], 0)
 
 
+def appeler_ollama(
+    llm: LLMConfig,
+    http: httpx.Client,
+    systeme: str,
+    utilisateur: str,
+    schema: dict[str, Any] | None = None,
+) -> str:
+    """Un appel au modèle d'écriture ; `schema` contraint la réponse à un JSON."""
+    c = llm.ecriture  # modèle et options viennent de la config, jamais surchargés ici
+    body: dict[str, Any] = {
+        "model": c.modele,
+        "messages": [
+            {"role": "system", "content": systeme},
+            {"role": "user", "content": utilisateur},
+        ],
+        "stream": False,
+        "keep_alive": "10m",
+        "options": {"temperature": c.temperature, "num_ctx": c.num_ctx},
+    }
+    if schema is not None:
+        body["format"] = schema
+    try:
+        r = http.post(f"{llm.url}/api/chat", json=body, timeout=c.timeout_s)
+        r.raise_for_status()
+        contenu = r.json()["message"]["content"]
+    except httpx.ConnectError as e:
+        raise OllamaIndisponible(str(e)) from e
+    except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
+        raise RedactionInvalide(type(e).__name__) from e
+    if not isinstance(contenu, str) or not contenu.strip():
+        raise RedactionInvalide("réponse vide")
+    return contenu
+
+
 class Redacteur:
     def __init__(
         self,
@@ -69,29 +104,8 @@ class Redacteur:
 
     def _essai(self, systeme: str, utilisateur: str) -> tuple[str, str | None, float]:
         """(corps, ligne de profil, durée de l'appel en secondes)."""
-        c = self.llm.ecriture  # modèle et options viennent de la config, jamais surchargés ici
-        body = {
-            "model": c.modele,
-            "messages": [
-                {"role": "system", "content": systeme},
-                {"role": "user", "content": utilisateur},
-            ],
-            "stream": False,
-            "keep_alive": "10m",
-            "options": {"temperature": c.temperature, "num_ctx": c.num_ctx},
-        }
         debut = self.horloge()
-        try:
-            r = self.http.post(f"{self.llm.url}/api/chat", json=body, timeout=c.timeout_s)
-            r.raise_for_status()
-            contenu = r.json()["message"]["content"]
-        except httpx.ConnectError as e:
-            raise OllamaIndisponible(str(e)) from e
-        except (httpx.HTTPError, KeyError, TypeError, ValueError) as e:
-            raise RedactionInvalide(type(e).__name__) from e
-        if not isinstance(contenu, str) or not contenu.strip():
-            raise RedactionInvalide("réponse vide")
-        corps, ligne = _separer(contenu)
+        corps, ligne = _separer(appeler_ollama(self.llm, self.http, systeme, utilisateur))
         return corps, ligne, self.horloge() - debut
 
     def rediger(self, offre: Offre, score: ScoreLLM, type_: str) -> str:

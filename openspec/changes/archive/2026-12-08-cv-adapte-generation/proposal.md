@@ -8,8 +8,9 @@ Pour chaque candidature, l'utilisateur demande aujourd'hui à Claude d'adapter s
 
 - Nouveau service de CV adapté, sans envoi ni Telegram (la livraison est le change `cv-adapte-livraison`) :
   - **Gabarit local** : une copie de son `cv.html`, rangée à côté de ses sources (hors git), avec trois repères : l'accroche, la ligne « Recherche de… », et un bloc par projet entouré de `<!-- projet:<nom> -->` … `<!-- /projet -->`. Tout le reste (contact, formation, expériences, compétences) est recopié tel quel.
-  - **Modèle local** (profil `llm.ecriture`, sortie JSON contrainte) : une accroche de 2 à 3 phrases, en français, qui reprend les mots de l'offre correspondant à des compétences réelles du profil ; et les noms de 2 projets parmi ceux du gabarit.
-  - **Validation** : projets inconnus remplacés par le choix déterministe du catalogue (`catalogue-projets`) ; accroche hors bornes ou JSON invalide → un second essai, puis l'accroche du gabarit.
+  - **Projets choisis par le code** (`redaction/projets.py`, comme pour les lettres) : les deux blocs du gabarit dont les technologies recoupent le plus l'offre. Le modèle ne choisit pas : mesuré le 2026-12-08, il répétait les mêmes projets.
+  - **Modèle local** (profil `llm.ecriture`, sortie JSON contrainte) : une accroche de 2 à 3 phrases, en français, qui reprend les mots de l'offre correspondant à des compétences réelles du profil.
+  - **Validation** : accroche hors bornes ou JSON invalide → un second essai, puis l'accroche du gabarit.
   - **Ligne « Recherche de… »** fixée par le code selon la piste : stage, alternance, ou candidature spontanée (piste de l'entreprise).
   - **PDF** par Microsoft Edge en mode headless (`--print-to-pdf`), déjà installé : texte sélectionnable, sans en-tête ni pied de page. Edge absent → HTML seul et erreur explicite.
 - **ATS** : le gabarit place le contenu principal avant la barre latérale dans le HTML, la mise en page à deux colonnes étant conservée en CSS ; titres de section standards ; aucun texte caché. Le service refuse un gabarit dont la barre latérale précède le contenu principal.

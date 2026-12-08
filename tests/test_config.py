@@ -192,3 +192,16 @@ def test_jeux_entree_vide_rejetee(tmp_path, entree):
     f.write_text(yaml.safe_dump(data), encoding="utf-8")
     with pytest.raises(ValueError, match="jeux"):
         load_config(f)
+
+
+def test_bloc_cv_du_yaml():
+    cv = load_config(YAML).cv
+    assert cv.gabarit.endswith("cv_modele.html") and cv.edge is None
+
+
+def test_bloc_cv_absent_donne_les_valeurs_par_defaut(tmp_path):
+    data = yaml.safe_load(Path(YAML).read_text(encoding="utf-8"))
+    data.pop("cv", None)
+    f = tmp_path / "c.yaml"
+    f.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert load_config(f).cv.gabarit.endswith("cv_modele.html")

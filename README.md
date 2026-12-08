@@ -432,6 +432,16 @@ Chaque jour après le digest, `entreprises.liste_par_jour` entreprises jamais vu
 - **Projet cité** : `profile/liens.md` est le catalogue, une ligne par projet : `projet <nom>: <url> | <technologies> ; <ce que ça montre>`. Le programme (pas le modèle) retient le projet dont les **technologies**, avant le « ; », recoupent le plus l'offre ; sans indice, le choix varie d'une annonce à l'autre. Pour orienter un choix, ajoute des mots-clés avant le « ; » (par exemple `IA, agents`). Le lien s'ajoute sous la signature quand la lettre cite le nom du projet ; une URL vide (dépôt privé) laisse le projet citable sans lien.
 - **Rien n'est jamais envoyé** : tu relis et tu envoies toi-même.
 
+## CV adapté
+
+Dénicheur produit un CV par offre à partir d'un gabarit HTML **local, hors git** (`cv.gabarit` dans `config/recherches.yaml`, par défaut `~/Desktop/Matteo/CV/Sources/cv_modele.html`). Seuls trois endroits changent, repérés par des commentaires :
+
+- `<!-- recherche -->…<!-- /recherche -->` : la ligne « Recherche de… », fixée par le programme selon la piste ;
+- `<!-- accroche -->…<!-- /accroche -->`  : en stage, un texte fixe ; en alternance, 2 à 3 phrases écrites par le modèle local, avec le texte du gabarit en repli ;
+- `<!-- projet:<nom du catalogue> -->…<!-- /projet -->` : un bloc par projet, qui doivent se suivre. Le programme en garde deux, choisis comme pour les lettres.
+
+Pour les ATS, le contenu principal (`class="main"`) précède la barre latérale (`class="sidebar"`) dans le HTML, et les deux sont placés en **grille CSS**. Avec `flex` + `order` ou `row-reverse`, le texte du PDF commence par la barre latérale. Le PDF est produit par Microsoft Edge en mode headless. Un projet ajouté au gabarit doit tenir sur une page avec n'importe quel autre.
+
 ## Alertes e-mail (Gmail)
 
 La source e-mail lit le libellé Gmail `Denicheur` en lecture seule (aucun message modifié ni marqué lu). Prérequis :

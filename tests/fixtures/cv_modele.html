@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>CV Jeanne Exemple</title>
+<style>
+  .page { display: grid; grid-template-columns: 35% 65%; width: 210mm; }
+  .sidebar { grid-column: 1; grid-row: 1; }
+  .main { grid-column: 2; grid-row: 1; }
+  @page { size: A4; margin: 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="main">
+    <h1>Jeanne Exemple</h1>
+    <div class="job-title"><!-- recherche -->Recherche fictive<!-- /recherche --></div>
+    <div class="profil-text"><!-- accroche -->Accroche écrite à la main.<!-- /accroche --></div>
+    <h2>Projets Techniques</h2>
+    <!-- projet:VibeDiff -->
+    <div class="section-item">Bloc VibeDiff <a href="https://exemple.test/vibediff">lien</a></div>
+    <!-- /projet -->
+    <!-- projet:recettes -->
+    <div class="section-item">Bloc recettes</div>
+    <!-- /projet -->
+    <!-- projet:Les Écrans de Villeneuve -->
+    <div class="section-item">Bloc cinéma</div>
+    <!-- /projet -->
+    <h2>Formations</h2>
+    <div class="section-item">École fictive</div>
+  </div>
+  <div class="sidebar">
+    <h2>Contact</h2>
+    <div>jeanne@exemple.test</div>
+    <div>06 12 34 56 78</div>
+    <h2>Compétences IT</h2>
+    <span>React</span> <span>Rust</span> <span>Java</span>
+  </div>
+</div>
+</body>
+</html>

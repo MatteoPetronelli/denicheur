@@ -69,6 +69,13 @@ class EntreprisesConfig(BaseModel):
         return self
 
 
+class CvConfig(BaseModel):
+    """CV adapté : gabarit HTML local de l'utilisateur, hors du dépôt."""
+
+    gabarit: str = "~/Desktop/Matteo/CV/Sources/cv_modele.html"
+    edge: str | None = None  # chemin d'un autre Chromium ; sinon Edge est cherché
+
+
 class Config(BaseModel):
     centre: Centre
     rayon_km: float = Field(gt=0)
@@ -86,6 +93,7 @@ class Config(BaseModel):
     heure_digest: str
     llm: LLMConfig
     entreprises: EntreprisesConfig = Field(default_factory=EntreprisesConfig)
+    cv: CvConfig = Field(default_factory=CvConfig)
     # processus qui reportent un `run` ; liste vide = pas de vérification
     jeux: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = Field(
         default_factory=list
