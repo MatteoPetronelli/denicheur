@@ -16,7 +16,7 @@ def test_clavier_offre_six_boutons_pour_la_meme_offre():
     boutons = [b for ligne in clavier_offre(42)["inline_keyboard"] for b in ligne]
     assert [b["callback_data"] for b in boutons] == ["p:42", "b:42", "r:42", "x:42", "d:42", "o:42"]
     assert [b["text"] for b in boutons] == [
-        "✅ Je postule", "✍️ Brouillon", "⏰ Rappel", "🚫 Ignorer", "📄 Lettre PDF", "⌛ Expirée",
+        "✅ Je postule", "✍️ Brouillon", "⏰ Rappel", "🚫 Ignorer", "📄 Lettre + CV", "⌛ Expirée",
     ]  # fmt: skip
 
 
@@ -83,7 +83,7 @@ def test_clavier_entreprise_quatre_boutons_pour_la_meme_entreprise():
     boutons = [b for ligne in clavier_entreprise(42)["inline_keyboard"] for b in ligne]
     assert [b["callback_data"] for b in boutons] == ["s:42", "t:42", "e:42", "i:42"]
     assert [b["text"] for b in boutons] == [
-        "✉️ Brouillon spontané", "📄 Lettre PDF", "✅ Envoyée", "❌ Ignorer",
+        "✉️ Brouillon spontané", "📄 Lettre + CV", "✅ Envoyée", "❌ Ignorer",
     ]  # fmt: skip
 
 

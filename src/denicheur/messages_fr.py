@@ -124,6 +124,7 @@ CB_DEPOSE = "📥 Brouillon Gmail créé"
 CB_GMAIL_ABSENT = "Gmail non configuré : identifiants absents du .env."
 CB_GMAIL_ECHEC = "Échec du dépôt Gmail : réessaie plus tard."
 CB_LETTRES_ABSENT = "Dossier des lettres non configuré."
+CV_EN_COURS = "⏳ CV en cours…"
 CB_FICHIERS_ECHEC = "Lettre impossible à générer : réessaie plus tard."
 ECHEC_FICHIERS = "⚠️ La lettre n'a pas pu être écrite dans le dossier des lettres : rien n'a été enregistré."
 ECHEC_OLLAMA = "⚠️ Ollama ne répond pas : lance-le puis réessaie."
@@ -157,6 +158,14 @@ def rappel_suivi(entreprise: bool) -> str:
     """Fin d'un message qui porte le bouton de suivi ; Telegram seulement, jamais dans le corps Gmail."""
     bouton = "✅ Envoyée" if entreprise else "✅ Je postule"
     return f"\n\n👉 Une fois la candidature envoyée, clique sur {bouton} pour démarrer le suivi."
+
+
+def echec_cv(raison: str) -> str:
+    return f"⚠️ CV non généré : {escape(raison)}"
+
+
+def echec_pdf_cv(raison: str) -> str:
+    return f"⚠️ {escape(raison)}. Seul le HTML du CV est joint."
 
 
 def accompagnement_telegram(poste: str | None, entreprise: str | None, nom: str, rappel: str = "") -> str:

@@ -13,8 +13,12 @@ from sqlalchemy.orm import Session
 from denicheur import messages_fr as fr
 from denicheur.clock import paris_now
 from denicheur.config import Config
+from denicheur.cv.fichiers import ecrire_cv
+from denicheur.cv.gabarit import ErreurCv
+from denicheur.cv.pdf import imprimer_pdf
+from denicheur.cv.service import CvGenere
 from denicheur.db import repo
-from denicheur.models import Entreprise, Offre, ScoreLLM, Statut
+from denicheur.models import Entreprise, Offre, Piste, ScoreLLM, Statut
 from denicheur.ollama_local import ollama_actif
 from denicheur.redaction.cible import Cible
 from denicheur.redaction.documents import (
@@ -72,9 +76,14 @@ class BotDeps:
     dossier_lettres: Path | None = None
     chemin_identite: Path = IDENTITE
     chemin_liens: Path = LIENS
+    cv: Callable[[Cible, Piste, str], CvGenere] | None = None  # (cible, piste, texte de la cible)
+    dossier_cv_sources: Path | None = None
+    dossier_cv_pdf: Path | None = None
+    imprimer: Callable[[Path, Path], None] = imprimer_pdf
 
 
 PDF = "application/pdf"
+HTML = "text/html"
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
 
@@ -98,8 +107,7 @@ def _generer(deps: BotDeps, etiquette: str, appel: Callable[[], str]) -> str | N
     api = deps.api
     debut = time.monotonic()
     try:
-        with ollama_actif(deps.config.llm.url):
-            texte = appel()
+        texte = appel()
     except OllamaIndisponible:
         log.warning("rédaction %s : Ollama indisponible", etiquette)
         api.send_message(fr.ECHEC_OLLAMA)
@@ -122,9 +130,35 @@ def _suivi(type_: str, offre_id: int | None, entreprise_id: int | None) -> str |
     return f"p:{offre_id}" if offre_id is not None else f"e:{entreprise_id}"
 
 
+def _livrer_cv(deps: BotDeps, cible: Cible, nom: str, piste: Piste, texte_cible: str) -> None:
+    """Le CV, après la lettre : son échec est signalé et n'empêche jamais la suite."""
+    api, sources, dossier_pdf = deps.api, deps.dossier_cv_sources, deps.dossier_cv_pdf
+    if deps.cv is None or sources is None or dossier_pdf is None:
+        return
+    api.send_message(fr.CV_EN_COURS)
+    try:
+        genere = deps.cv(cible, piste, texte_cible)
+        html, pdf, sans_pdf = ecrire_cv(
+            genere.html, cible.entreprise, nom, sources, dossier_pdf, deps.imprimer
+        )
+        pieces = [(p.name, p.read_bytes(), mime) for p, mime in ((pdf, PDF), (html, HTML)) if p]
+    except Exception as e:  # large exprès : la lettre est déjà partie, ses boutons doivent suivre
+        log.warning("CV : %s", type(e).__name__)  # jamais le message : il peut porter un chemin
+        if isinstance(e, (ErreurCv, ProfilManquant)):  # messages écrits sans chemin ni donnée personnelle
+            raison = str(e)
+        else:
+            raison = "Ollama ne répond pas" if isinstance(e, OllamaIndisponible) else "erreur inattendue"
+        api.send_message(fr.echec_cv(raison))
+        return
+    for piece in pieces:
+        api.send_document(*piece)
+    if sans_pdf:
+        api.send_message(fr.echec_pdf_cv(sans_pdf))
+
+
 def _livrer(
     deps: BotDeps, texte: str, type_: str, cible: Cible, identite: Identite | None,
-    enregistrer: Callable[[], int], suivi: str | None,
+    enregistrer: Callable[[], int], suivi: str | None, piste: Piste, texte_cible: str,
 ) -> None:  # fmt: skip
     """Écrit les fichiers d'une lettre, enregistre le brouillon, puis envoie texte et fichiers."""
     api = deps.api
@@ -152,6 +186,7 @@ def _livrer(
     api.send_message(fr.texte_brouillon(type_, texte))  # le texte relu garde la ligne de vérification
     for chemin, mime in zip(fichiers, (PDF, DOCX), strict=True):
         api.send_document(chemin.name, chemin.read_bytes(), mime)
+    _livrer_cv(deps, cible, identite.nom, piste, texte_cible)
     api.send_message(fr.accompagnement_telegram(cible.poste, cible.entreprise, identite.nom, rappel), clavier)
 
 
@@ -185,14 +220,15 @@ def _rediger(deps: BotDeps, cq: dict[str, Any], offre_id: int, type_: str) -> No
             return
     api.answer_callback(cq["id"], fr.CB_ATTENTE)
     offre = repo.lire_offre(session, offre_id)
-    texte = _generer(deps, f"{type_} offre {offre_id}", lambda: redacteur.rediger(offre, score, type_))
-    if texte is None:
-        return
-    _livrer(
-        deps, texte, type_, Cible.depuis_offre(offre), identite,
-        lambda: repo.enregistrer_brouillon(session, offre_id, type_, texte, deps.maintenant()),
-        _suivi(type_, offre_id, None),
-    )  # fmt: skip
+    with ollama_actif(deps.config.llm.url):  # un seul démarrage pour la lettre et le CV
+        texte = _generer(deps, f"{type_} offre {offre_id}", lambda: redacteur.rediger(offre, score, type_))
+        if texte is None:
+            return
+        _livrer(
+            deps, texte, type_, Cible.depuis_offre(offre), identite,
+            lambda: repo.enregistrer_brouillon(session, offre_id, type_, texte, deps.maintenant()),
+            _suivi(type_, offre_id, None), offre.piste, f"{offre.titre}\n{offre.description}",
+        )  # fmt: skip
 
 
 def _rediger_entreprise(deps: BotDeps, cq: dict[str, Any], entreprise_id: int, type_: str) -> None:
@@ -222,18 +258,21 @@ def _rediger_entreprise(deps: BotDeps, cq: dict[str, Any], entreprise_id: int, t
             return
     api.answer_callback(cq["id"], fr.CB_ATTENTE)
     entreprise = repo.lire_entreprise(session, entreprise_id)
-    texte = _generer(
-        deps, f"{type_} entreprise {entreprise_id}", lambda: redacteur.rediger_entreprise(entreprise, type_)
-    )
-    if texte is None:
-        return
-    _livrer(
-        deps, texte, type_, Cible.depuis_entreprise(entreprise), identite,
-        lambda: repo.enregistrer_brouillon_entreprise(
-            session, entreprise_id, type_, texte, deps.maintenant(), maximum
-        ),
-        _suivi(type_, None, entreprise_id),
-    )  # fmt: skip
+    with ollama_actif(deps.config.llm.url):  # un seul démarrage pour la lettre et le CV
+        texte = _generer(
+            deps, f"{type_} entreprise {entreprise_id}",
+            lambda: redacteur.rediger_entreprise(entreprise, type_),
+        )  # fmt: skip
+        if texte is None:
+            return
+        _livrer(
+            deps, texte, type_, Cible.depuis_entreprise(entreprise), identite,
+            lambda: repo.enregistrer_brouillon_entreprise(
+                session, entreprise_id, type_, texte, deps.maintenant(), maximum
+            ),
+            _suivi(type_, None, entreprise_id), Piste.ALTERNANCE,
+            f"{entreprise.nom}\n{entreprise.activite or ''}",
+        )  # fmt: skip
 
 
 def _cible_du_brouillon(session: Session, brouillon: repo.BrouillonLu) -> Cible | None:

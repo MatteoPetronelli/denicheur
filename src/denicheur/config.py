@@ -110,6 +110,8 @@ class Secrets(BaseModel):
     gmail_user: str | None = None
     gmail_app_password: str | None = None
     lettres_dir: str | None = None  # dossier de sortie des lettres ; sinon le dossier par défaut
+    cv_sources_dir: str | None = None  # HTML des CV adaptés
+    cv_pdf_dir: str | None = None  # PDF des CV adaptés
     ft_client_id: str | None = None
     ft_client_secret: str | None = None
 

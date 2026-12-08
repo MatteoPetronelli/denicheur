@@ -153,6 +153,8 @@ Les secrets se placent uniquement dans `.env`, ignoré par git (modèle : `.env.
 | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Source stages (ignorée sans les deux) | - |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Lecture des alertes et dépôt des brouillons Gmail (mot de passe d'application) | - |
 | `LETTRES_DIR` | Dossier de sortie des lettres | `lettres motivation taf` sur le Bureau |
+| `CV_SOURCES_DIR` | Dossier du HTML des CV adaptés | `Desktop/Matteo/CV/Sources` |
+| `CV_PDF_DIR` | Dossier du PDF des CV adaptés | `Desktop/Matteo/CV/PDF/Par entreprise` |
 | `DATABASE_URL` | Base de données | `sqlite:///denicheur.db` |
 | `FT_CLIENT_ID`, `FT_CLIENT_SECRET` | France Travail, uniquement si l'accès est accordé | - |
 
@@ -399,7 +401,7 @@ Get-Content logs\bot.log -Tail 50 -Wait    # suivre le bot en direct (Ctrl+C pou
 
 ## Bot Telegram
 
-Chaque offre envoyée porte six boutons : « Je postule », « Brouillon », « Rappel », « Ignorer », « Lettre PDF » et « Expirée » (l'offre n'est plus disponible : elle est écartée et ne revient pas). Seul le `chat_id` de `.env` est servi.
+Chaque offre envoyée porte six boutons : « Je postule », « Brouillon », « Rappel », « Ignorer », « Lettre + CV » et « Expirée » (l'offre n'est plus disponible : elle est écartée et ne revient pas). Seul le `chat_id` de `.env` est servi.
 
 | Commande | Effet |
 |---|---|
@@ -421,12 +423,12 @@ py -m denicheur import-entreprises data/entreprises_spontanees_mareil-marly.csv
 
 Charge la liste de départ (150 entreprises classées, avec coordonnées). Le run quotidien ajoute les recruteurs de La bonne alternance et les PME informatiques (10 à 249 salariés, codes NAF 62.01Z, 62.02A, 58.29C, 63.11Z, départements 78, 92, 95, 75) trouvées par l'API publique « recherche d'entreprises », sans doublon par SIREN.
 
-Chaque jour après le digest, `entreprises.liste_par_jour` entreprises jamais vues partent dans Telegram (`0` désactive la liste), une par message, avec quatre boutons : « ✉️ Brouillon spontané », « 📄 Lettre PDF », « ✅ Envoyée », « ❌ Ignorer ». Au plus 15 brouillons d'entreprise par jour (`brouillons_max_jour`). Une entreprise ayant aussi une offre ouverte (même SIRET) l'indique dans son message. Les brouillons Gmail d'entreprise n'ont pas de destinataire.
+Chaque jour après le digest, `entreprises.liste_par_jour` entreprises jamais vues partent dans Telegram (`0` désactive la liste), une par message, avec quatre boutons : « ✉️ Brouillon spontané », « 📄 Lettre + CV », « ✅ Envoyée », « ❌ Ignorer ». Au plus 15 brouillons d'entreprise par jour (`brouillons_max_jour`). Une entreprise ayant aussi une offre ouverte (même SIRET) l'indique dans son message. Les brouillons Gmail d'entreprise n'ont pas de destinataire.
 
 ## Brouillons et lettres
 
 - « ✍️ Brouillon » écrit un e-mail en français avec le modèle local (`llm.ecriture`).
-- « 📄 Lettre PDF » écrit la lettre, en PDF et en DOCX dans `LETTRES_DIR`, et envoie les fichiers dans Telegram.
+- « 📄 Lettre + CV » écrit la lettre, en PDF et en DOCX dans `LETTRES_DIR`, envoie les fichiers dans Telegram, puis génère le CV adapté (voir [CV adapté](#cv-adapté)).
 - « 📥 Créer le brouillon Gmail » dépose le texte (ou le message d'accompagnement avec le PDF en pièce jointe) dans les brouillons Gmail par IMAP APPEND.
 - Les règles d'écriture sont dans `profile/regles_ecriture.md` : vouvoiement, jamais d'invention de compétences, un projet concret et un détail propre à l'entreprise.
 - **Projet cité** : `profile/liens.md` est le catalogue, une ligne par projet : `projet <nom>: <url> | <technologies> ; <ce que ça montre>`. Le programme (pas le modèle) retient le projet dont les **technologies**, avant le « ; », recoupent le plus l'offre ; sans indice, le choix varie d'une annonce à l'autre. Pour orienter un choix, ajoute des mots-clés avant le « ; » (par exemple `IA, agents`). Le lien s'ajoute sous la signature quand la lettre cite le nom du projet ; une URL vide (dépôt privé) laisse le projet citable sans lien.
@@ -441,6 +443,8 @@ Dénicheur produit un CV par offre à partir d'un gabarit HTML **local, hors git
 - `<!-- projet:<nom du catalogue> -->…<!-- /projet -->` : un bloc par projet, qui doivent se suivre. Le programme en garde deux, choisis comme pour les lettres.
 
 Pour les ATS, le contenu principal (`class="main"`) précède la barre latérale (`class="sidebar"`) dans le HTML, et les deux sont placés en **grille CSS**. Avec `flex` + `order` ou `row-reverse`, le texte du PDF commence par la barre latérale. Le PDF est produit par Microsoft Edge en mode headless. Un projet ajouté au gabarit doit tenir sur une page avec n'importe quel autre.
+
+Le bouton « 📄 Lettre + CV » d'une offre ou d'une entreprise livre le CV après la lettre : `cv_<entreprise>.html` dans `CV_SOURCES_DIR` et `CV <nom> - <Entreprise>.pdf` dans `CV_PDF_DIR`, puis les deux fichiers dans Telegram. Un fichier existant n'est jamais écrasé (« (2) », « (3) »…). Si le CV échoue, la lettre est quand même livrée avec la raison. La photo est liée par un chemin relatif : elle s'affiche dans le PDF et dans le HTML du dossier des sources, pas dans le HTML ouvert depuis Telegram. Le brouillon Gmail ne joint que la lettre.
 
 ## Alertes e-mail (Gmail)
 

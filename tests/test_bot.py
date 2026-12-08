@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from denicheur import messages_fr as fr
 from denicheur.config import load_config
+from denicheur.cv.gabarit import ErreurCv
+from denicheur.cv.service import CvGenere
 from denicheur.db import repo
 from denicheur.db.base import make_engine, migrer
 from denicheur.db.tables import brouillons, candidatures
@@ -1143,3 +1145,100 @@ def test_expiree_offre_inconnue(session):
     _lancer(session, api)
     assert api.de_type("answer_callback")[0][2] == fr.CB_INTROUVABLE
     assert api.de_type("edit_keyboard") == []
+
+
+# --- CV adapté après la lettre ---
+def _imprimer(html, pdf):
+    pdf.write_bytes(b"%PDF cv")
+
+
+def _cv(tmp_path, *, erreur=None, imprimer=_imprimer):
+    """(options du bot, demandes reçues par le générateur de CV)."""
+    sources, dossier_pdf = tmp_path / "Sources", tmp_path / "PDF"
+    sources.mkdir()
+    dossier_pdf.mkdir()
+    demandes = []
+
+    def generer(cible, piste, texte):
+        demandes.append((cible, piste, texte))
+        if erreur:
+            raise erreur
+        return CvGenere("<html>cv</html>", ("a", "b"), False)
+
+    options = {
+        "cv": generer, "dossier_cv_sources": sources, "dossier_cv_pdf": dossier_pdf, "imprimer": imprimer,
+    }  # fmt: skip
+    return options, demandes
+
+
+def _envois(api):
+    """Messages et fichiers dans l'ordre : le nom pour un fichier, le texte pour un message."""
+    return [a[1] for a in api.appels if a[0] in ("send_message", "send_document")]
+
+
+@pytest.mark.parametrize("action", ["d", "t"])
+def test_lettre_puis_cv_puis_accompagnement(session, lettres, tmp_path, action):
+    options, _ = lettres
+    cv, demandes = _cv(tmp_path)
+    ident = _notee(session) if action == "d" else _entreprise(session)
+    societe = "ACME" if action == "d" else "SOC1"
+    api = FauxAPI([_bouton(10, f"{action}:{ident}")])
+    _lancer(session, api, redacteur=FauxRedacteur(api), **options, **cv)
+    envois = _envois(api)
+    assert envois[1:-1] == [
+        f"Lettre de motivation {societe}.pdf",
+        f"Lettre de motivation {societe}.docx",
+        fr.CV_EN_COURS,
+        f"CV Jeanne Exemple - {societe}.pdf",
+        f"cv_{societe.lower()}.html",
+    ]
+    assert PROFIL_LIGNE in envois[0] and "accompagnement" in envois[-1]
+    assert [a[3] for a in api.de_type("send_document")][2:] == ["application/pdf", "text/html"]
+    ((cible, piste, texte),) = demandes
+    assert cible.entreprise == societe and piste is Piste.ALTERNANCE
+    assert texte.startswith("Dev 1\n" if action == "d" else "SOC1\n")
+    assert len(_brouillons(session)) == 1  # le plafond compte la lettre, une seule fois
+
+
+@pytest.mark.parametrize(
+    ("erreur", "fragment"),
+    [
+        (OllamaIndisponible("http://localhost:11434"), "Ollama ne répond pas"),
+        (ErreurCv("Gabarit du CV introuvable"), "Gabarit du CV introuvable"),
+        (RuntimeError("C:\\secret"), "erreur inattendue"),
+    ],
+)
+def test_cv_en_echec_la_lettre_est_livree(session, lettres, tmp_path, erreur, fragment):
+    options, _ = lettres
+    cv, _ = _cv(tmp_path, erreur=erreur)
+    oid = _notee(session)
+    api = FauxAPI([_bouton(10, f"d:{oid}")])
+    _lancer(session, api, redacteur=FauxRedacteur(api), **options, **cv)
+    envois = _envois(api)
+    echec = envois[-2]
+    assert echec.startswith("⚠️ CV non généré") and fragment in echec
+    assert "secret" not in echec and "localhost" not in echec
+    assert len(api.de_type("send_document")) == 2 and "accompagnement" in envois[-1]
+    assert len(_brouillons(session)) == 1
+
+
+def test_cv_sans_edge_le_html_seul_et_un_message(session, lettres, tmp_path):
+    def sans_edge(html, pdf):
+        raise ErreurCv("Le PDF du CV n'a pas pu être créé : Edge introuvable")
+
+    options, _ = lettres
+    cv, _ = _cv(tmp_path, imprimer=sans_edge)
+    oid = _notee(session)
+    api = FauxAPI([_bouton(10, f"d:{oid}")])
+    _lancer(session, api, redacteur=FauxRedacteur(api), **options, **cv)
+    envois = _envois(api)
+    assert envois[-3] == "cv_acme.html" and "Edge introuvable" in envois[-2]
+    assert "accompagnement" in envois[-1]
+
+
+def test_brouillon_e_mail_sans_cv(session, tmp_path):
+    cv, demandes = _cv(tmp_path)
+    oid = _notee(session)
+    api = FauxAPI([_bouton(10, f"b:{oid}")])
+    _lancer(session, api, redacteur=FauxRedacteur(api), **cv)
+    assert demandes == [] and api.de_type("send_document") == []

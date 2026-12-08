@@ -15,7 +15,7 @@ def clavier_offre(offre_id: int) -> dict[str, Any]:
         "inline_keyboard": [
             [bouton("✅ Je postule", "p"), bouton("✍️ Brouillon", "b")],
             [bouton("⏰ Rappel", "r"), bouton("🚫 Ignorer", "x")],
-            [bouton("📄 Lettre PDF", "d"), bouton("⌛ Expirée", "o")],
+            [bouton("📄 Lettre + CV", "d"), bouton("⌛ Expirée", "o")],
         ]
     }
 
@@ -26,7 +26,7 @@ def clavier_entreprise(entreprise_id: int) -> dict[str, Any]:
 
     return {
         "inline_keyboard": [
-            [bouton("✉️ Brouillon spontané", "s"), bouton("📄 Lettre PDF", "t")],
+            [bouton("✉️ Brouillon spontané", "s"), bouton("📄 Lettre + CV", "t")],
             [bouton("✅ Envoyée", "e"), bouton("❌ Ignorer", "i")],
         ]
     }

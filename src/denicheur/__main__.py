@@ -11,13 +11,18 @@ from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 
 from denicheur.config import Config, Secrets, load_config, load_secrets
+from denicheur.cv.fichiers import DOSSIER_PDF, DOSSIER_SOURCES
+from denicheur.cv.pdf import imprimer_pdf
+from denicheur.cv.service import CvGenere, generer_cv
 from denicheur.db.base import make_engine, migrer
 from denicheur.entreprises.csv_import import importer_csv
 from denicheur.entreprises.service import actualiser_entreprises
 from denicheur.jeux import jeu_en_cours
 from denicheur.mail.imap import lire_alertes
+from denicheur.models import Piste
 from denicheur.ollama_local import ollama_actif
 from denicheur.pipeline.run import MODES, Deps, Source, executer
+from denicheur.redaction.cible import Cible
 from denicheur.redaction.documents import DOSSIER_LETTRES
 from denicheur.redaction.gmail_drafts import Piece, creer_brouillon
 from denicheur.redaction.service import Redacteur
@@ -152,12 +157,22 @@ def _bot(secrets: Secrets) -> int:
         def deposer(sujet: str, corps: str, pieces: Sequence[Piece]) -> None:
             creer_brouillon(user, mdp, sujet, corps, pieces=pieces)
 
+    http = httpx.Client()
+
+    def cv(cible: Cible, piste: Piste, texte: str) -> CvGenere:
+        gabarit = Path(config.cv.gabarit).expanduser()
+        return generer_cv(cible, piste, texte, llm=config.llm, http=http, gabarit=gabarit)
+
     with Session(make_engine(secrets.database_url)) as session:
         boucle(
             BotDeps(
                 api, session, config, secrets.telegram_chat_id, lambda: datetime.now(UTC),
                 redacteur=Redacteur(config.llm, httpx.Client()), deposer=deposer,
                 dossier_lettres=Path(secrets.lettres_dir) if secrets.lettres_dir else DOSSIER_LETTRES,
+                cv=cv,
+                dossier_cv_sources=Path(secrets.cv_sources_dir or DOSSIER_SOURCES),
+                dossier_cv_pdf=Path(secrets.cv_pdf_dir or DOSSIER_PDF),
+                imprimer=lambda html, pdf: imprimer_pdf(html, pdf, config.cv.edge),
             )
         )  # fmt: skip
     return 0

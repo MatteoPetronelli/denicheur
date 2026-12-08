@@ -37,6 +37,8 @@ def _env_sans_reseau(tmp_path, monkeypatch):
         "GMAIL_USER",
         "GMAIL_APP_PASSWORD",
         "LETTRES_DIR",
+        "CV_SOURCES_DIR",
+        "CV_PDF_DIR",
         "ADZUNA_APP_ID",
         "ADZUNA_APP_KEY",
     ):
@@ -211,6 +213,23 @@ def test_bot_dossier_des_lettres_par_defaut_ou_depuis_l_environnement(tmp_path, 
     monkeypatch.setenv("LETTRES_DIR", str(tmp_path / "ailleurs"))
     assert main(["bot"]) == 0
     assert recu[1].dossier_lettres == tmp_path / "ailleurs"
+
+
+def test_bot_dossiers_des_cv_par_defaut_ou_depuis_l_environnement(tmp_path, monkeypatch):
+    from denicheur.cv.fichiers import DOSSIER_PDF, DOSSIER_SOURCES
+
+    _env_sans_reseau(tmp_path, monkeypatch)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "77")
+    recu = []
+    monkeypatch.setattr("denicheur.__main__.boucle", recu.append)
+    assert main(["bot"]) == 0
+    assert (recu[0].dossier_cv_sources, recu[0].dossier_cv_pdf) == (DOSSIER_SOURCES, DOSSIER_PDF)
+    assert recu[0].cv is not None
+    monkeypatch.setenv("CV_SOURCES_DIR", str(tmp_path / "s"))
+    monkeypatch.setenv("CV_PDF_DIR", str(tmp_path / "p"))
+    assert main(["bot"]) == 0
+    assert (recu[1].dossier_cv_sources, recu[1].dossier_cv_pdf) == (tmp_path / "s", tmp_path / "p")
 
 
 def _csv_entreprises(tmp_path):
