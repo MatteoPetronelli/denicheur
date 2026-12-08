@@ -109,6 +109,8 @@ PAUSE_LEVEE = "▶️ Reprise : les envois repartent."
 # Réponses aux boutons (fenêtre contextuelle de Telegram, 200 caractères au plus).
 CB_ENVOYEE = "✅ Candidature notée"
 CB_DEJA_ENVOYEE = "Déjà notée comme envoyée."
+CB_EXPIREE = "⌛ Offre marquée expirée : elle ne reviendra pas."
+CB_DEJA_EXPIREE = "Déjà marquée expirée."
 CB_GARDEE = "⏰ Offre gardée de côté."
 CB_DEJA_GARDEE = "Déjà gardée de côté."
 CB_IGNOREE = "🚫 Offre ignorée."

@@ -232,6 +232,19 @@ def marquer(session: Session, offre_id: int, statut: Statut, now: datetime) -> N
     _marquer(session, candidatures.c.offre_id, offre_id, statut, now)
 
 
+def marquer_expiree(session: Session, offre_id: int, now: datetime) -> bool:
+    """Motif `lien_expire` ; une offre pas encore postulée passe `ignoree`. Faux si déjà marquée."""
+    ligne = session.execute(select(offres.c.motif_rejet).where(offres.c.id == offre_id)).first()
+    if ligne is None:
+        raise OffreInconnue(offre_id)
+    if ligne.motif_rejet == "lien_expire":
+        return False
+    session.execute(offres.update().where(offres.c.id == offre_id).values(motif_rejet="lien_expire"))
+    if statut_de(session, offre_id) in (None, Statut.INTERESSANTE):
+        marquer(session, offre_id, Statut.IGNOREE, now)
+    return True
+
+
 class EntrepriseInconnue(Exception):
     pass
 

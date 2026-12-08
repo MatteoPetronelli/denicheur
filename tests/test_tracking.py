@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from denicheur.db import repo
 from denicheur.db.base import make_engine, migrer
 from denicheur.db.tables import candidatures
-from denicheur.models import Offre, Piste, Statut
+from denicheur.models import Offre, Piste, ScoreLLM, Statut
 
 NOW = datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
 
@@ -152,3 +152,48 @@ def test_stats(session):
     assert s.par_statut == {"candidature_envoyee": 2, "ignoree": 1}
     assert (s.nouvelles, s.rejetees) == (3, 1)
     assert session.execute(select(func.count()).select_from(candidatures)).scalar_one() == 3
+
+
+@pytest.mark.parametrize("depart", [None, Statut.INTERESSANTE])
+def test_marquer_expiree_ignore_une_offre_pas_encore_postulee(session, depart):
+    oid = _offre_id(session)
+    if depart:
+        repo.marquer(session, oid, depart, NOW)
+    assert repo.marquer_expiree(session, oid, NOW) is True
+    assert repo.lire_offre(session, oid).motif_rejet == "lien_expire"
+    assert repo.statut_de(session, oid) is Statut.IGNOREE
+
+
+def test_marquer_expiree_garde_le_suivi_d_une_candidature_envoyee(session):
+    oid = _offre_id(session)
+    repo.marquer(session, oid, Statut.CANDIDATURE_ENVOYEE, NOW)
+    assert repo.marquer_expiree(session, oid, NOW) is True
+    assert repo.lire_offre(session, oid).motif_rejet == "lien_expire"
+    assert repo.statut_de(session, oid) is Statut.CANDIDATURE_ENVOYEE
+
+
+def test_marquer_expiree_deux_fois_ne_change_rien(session):
+    oid = _offre_id(session)
+    repo.marquer_expiree(session, oid, NOW)
+    avant = _lignes(session)
+    assert repo.marquer_expiree(session, oid, NOW + timedelta(days=1)) is False
+    assert _lignes(session) == avant
+
+
+def test_marquer_expiree_offre_inconnue(session):
+    with pytest.raises(repo.OffreInconnue):
+        repo.marquer_expiree(session, 99, NOW)
+
+
+def test_offre_expiree_ni_proposee_ni_oubliee_par_la_deduplication(session):
+    oid = _offre_id(session)
+    repo.inserer_score(
+        session, oid,
+        ScoreLLM(score=90, type="alternance", points_forts=[], points_faibles=[], alerte=None,
+                 projet_a_citer="x", resume="r"),
+        modele="m", prompt_tokens=1, output_tokens=1, duree_s=1, now=NOW,
+    )  # fmt: skip
+    assert repo.offres_a_notifier(session, 0, 10)
+    repo.marquer_expiree(session, oid, NOW)
+    assert repo.offres_a_notifier(session, 0, 10) == []
+    assert "https://x/1" in repo.urls_connues(session) and "k1" in repo.cles_connues(session)

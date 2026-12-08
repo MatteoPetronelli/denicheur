@@ -60,6 +60,8 @@ Contraintes du projet, qui restent vraies :
 
 ## 3. `offres-expirees`
 
+> Révisé le 2026-12-07 : la vérification automatique est abandonnée (5 offres vérifiables sur 357). Seul le bouton est construit ; le change OpenSpec fait foi.
+
 **Problème.** Des offres déjà expirées sont proposées comme nouvelles, pour Adzuna comme pour Indeed.
 
 **Constat.** Les pages Indeed `viewjob` répondent 401 et les pages Adzuna `details` répondent 403 aux requêtes automatiques. On ne contourne pas leur anti-robot (navigateur piloté) : c'est fragile, contraire à leurs conditions d'utilisation, et ça risque un blocage.

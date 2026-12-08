@@ -17,7 +17,7 @@ from denicheur.redaction.service import RedactionInvalide
 from denicheur.scoring.llm import OllamaIndisponible
 from denicheur.telegram.api import TelegramError
 from denicheur.telegram.bot import BotDeps, boucle
-from denicheur.telegram.keyboard import clavier_brouillon, clavier_depose, clavier_envoyee
+from denicheur.telegram.keyboard import clavier_brouillon, clavier_depose, clavier_envoyee, clavier_expiree
 
 CONFIG = load_config("config/recherches.yaml")
 NOW = datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
@@ -1117,3 +1117,29 @@ def test_depot_gmail_d_une_lettre_corps_sans_rappel(session, lettres):
     _lancer(session, api, deposer=depot, **options)
     ((_, corps),) = depot.depots
     assert "👉" not in corps and "Je postule" not in corps
+
+
+def test_expiree_marque_l_offre_repond_et_change_le_clavier(session):
+    oid = _offre(session)
+    api = FauxAPI([_bouton(10, f"o:{oid}", message_id=33)])
+    _lancer(session, api)
+    session.rollback()  # ce qui n'est pas validé disparaît
+    assert repo.lire_offre(session, oid).motif_rejet == "lien_expire"
+    assert _statut(session, oid) is Statut.IGNOREE
+    assert api.de_type("answer_callback")[0][2] == fr.CB_EXPIREE
+    assert api.de_type("edit_keyboard") == [("edit_keyboard", 33, clavier_expiree())]
+
+
+def test_expiree_deux_fois_repond_que_c_est_deja_fait(session):
+    oid = _offre(session)
+    api = FauxAPI([_bouton(10, f"o:{oid}"), _bouton(11, f"o:{oid}")])
+    _lancer(session, api)
+    assert [a[2] for a in api.de_type("answer_callback")] == [fr.CB_EXPIREE, fr.CB_DEJA_EXPIREE]
+    assert len(api.de_type("edit_keyboard")) == 1
+
+
+def test_expiree_offre_inconnue(session):
+    api = FauxAPI([_bouton(10, "o:99")])
+    _lancer(session, api)
+    assert api.de_type("answer_callback")[0][2] == fr.CB_INTROUVABLE
+    assert api.de_type("edit_keyboard") == []

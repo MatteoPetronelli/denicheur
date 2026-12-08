@@ -5,17 +5,18 @@ from denicheur.telegram.keyboard import (
     clavier_depose,
     clavier_entreprise,
     clavier_envoyee,
+    clavier_expiree,
     clavier_offre,
     clavier_rappel,
     lire_donnee,
 )
 
 
-def test_clavier_offre_cinq_boutons_pour_la_meme_offre():
+def test_clavier_offre_six_boutons_pour_la_meme_offre():
     boutons = [b for ligne in clavier_offre(42)["inline_keyboard"] for b in ligne]
-    assert [b["callback_data"] for b in boutons] == ["p:42", "b:42", "r:42", "x:42", "d:42"]
+    assert [b["callback_data"] for b in boutons] == ["p:42", "b:42", "r:42", "x:42", "d:42", "o:42"]
     assert [b["text"] for b in boutons] == [
-        "✅ Je postule", "✍️ Brouillon", "⏰ Rappel", "🚫 Ignorer", "📄 Lettre PDF",
+        "✅ Je postule", "✍️ Brouillon", "⏰ Rappel", "🚫 Ignorer", "📄 Lettre PDF", "⌛ Expirée",
     ]  # fmt: skip
 
 
@@ -112,3 +113,10 @@ def test_clavier_brouillon_et_depose_portent_le_bouton_de_suivi(suivi, libelle):
         (libelle, suivi),
     ]
     assert _boutons(clavier_depose(suivi)) == [("✅ Brouillon Gmail créé", "noop"), (libelle, suivi)]
+
+
+def test_clavier_expiree_est_un_seul_bouton_inerte():
+    (bouton,) = [b for ligne in clavier_expiree()["inline_keyboard"] for b in ligne]
+    assert bouton["text"] == "⌛ Marquée expirée"
+    assert lire_donnee(bouton["callback_data"]) is None
+    assert lire_donnee("o:7") == ("o", 7)

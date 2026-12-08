@@ -3,8 +3,8 @@
 import re
 from typing import Any
 
-# p b r x d l : offre ; s t e i : entreprise ; g : brouillon
-_DONNEE = re.compile(r"[pbrxgldstie]:[0-9]{1,9}")
+# p b r x d l o : offre ; s t e i : entreprise ; g : brouillon
+_DONNEE = re.compile(r"[pbrxgldstieo]:[0-9]{1,9}")
 
 
 def clavier_offre(offre_id: int) -> dict[str, Any]:
@@ -15,7 +15,7 @@ def clavier_offre(offre_id: int) -> dict[str, Any]:
         "inline_keyboard": [
             [bouton("✅ Je postule", "p"), bouton("✍️ Brouillon", "b")],
             [bouton("⏰ Rappel", "r"), bouton("🚫 Ignorer", "x")],
-            [bouton("📄 Lettre PDF", "d")],
+            [bouton("📄 Lettre PDF", "d"), bouton("⌛ Expirée", "o")],
         ]
     }
 
@@ -58,6 +58,10 @@ def clavier_rappel(offre_id: int) -> dict[str, Any]:
 
 def clavier_envoyee() -> dict[str, Any]:
     return {"inline_keyboard": [[{"text": "✅ Envoyée", "callback_data": "noop"}]]}
+
+
+def clavier_expiree() -> dict[str, Any]:
+    return _un_bouton("⌛ Marquée expirée", "noop")
 
 
 def lire_donnee(donnee: object) -> tuple[str, int] | None:

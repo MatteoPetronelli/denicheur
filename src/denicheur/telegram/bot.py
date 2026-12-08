@@ -34,7 +34,13 @@ from denicheur.redaction.service import RedactionInvalide
 from denicheur.scoring.llm import OllamaIndisponible
 from denicheur.telegram.api import TelegramAPI, TelegramError
 from denicheur.telegram.commands import repondre
-from denicheur.telegram.keyboard import clavier_brouillon, clavier_depose, clavier_envoyee, lire_donnee
+from denicheur.telegram.keyboard import (
+    clavier_brouillon,
+    clavier_depose,
+    clavier_envoyee,
+    clavier_expiree,
+    lire_donnee,
+)
 
 log = logging.getLogger(__name__)
 ATTENTE_ERREUR_S = 5
@@ -307,6 +313,21 @@ def _bouton_entreprise(deps: BotDeps, cq: dict[str, Any], action: str, entrepris
         api.edit_keyboard(cq["message"]["message_id"], clavier_envoyee())
 
 
+def _expirer(deps: BotDeps, cq: dict[str, Any], offre_id: int) -> None:
+    api, session = deps.api, deps.session
+    try:
+        marquee = repo.marquer_expiree(session, offre_id, deps.maintenant())
+    except repo.OffreInconnue:
+        api.answer_callback(cq["id"], fr.CB_INTROUVABLE)
+        return
+    session.commit()
+    if not marquee:
+        api.answer_callback(cq["id"], fr.CB_DEJA_EXPIREE)
+        return
+    api.answer_callback(cq["id"], fr.CB_EXPIREE)
+    api.edit_keyboard(cq["message"]["message_id"], clavier_expiree())
+
+
 def _bouton(deps: BotDeps, cq: dict[str, Any]) -> None:
     api, session = deps.api, deps.session
     # Le chat et l'auteur doivent être les nôtres : un bouton transféré vers un autre compte ne compte pas.
@@ -322,6 +343,9 @@ def _bouton(deps: BotDeps, cq: dict[str, Any]) -> None:
         return
     if action in ("b", "l", "d"):
         _rediger(deps, cq, offre_id, {"b": "email", "l": "relance", "d": "lettre"}[action])
+        return
+    if action == "o":
+        _expirer(deps, cq, offre_id)
         return
     if action == "g":
         _deposer(deps, cq, offre_id)  # ici l'identifiant est celui d'un brouillon

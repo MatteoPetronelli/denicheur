@@ -399,7 +399,7 @@ Get-Content logs\bot.log -Tail 50 -Wait    # suivre le bot en direct (Ctrl+C pou
 
 ## Bot Telegram
 
-Chaque offre envoyée porte cinq boutons : « Je postule », « Brouillon », « Rappel », « Ignorer » et « Lettre PDF ». Seul le `chat_id` de `.env` est servi.
+Chaque offre envoyée porte six boutons : « Je postule », « Brouillon », « Rappel », « Ignorer », « Lettre PDF » et « Expirée » (l'offre n'est plus disponible : elle est écartée et ne revient pas). Seul le `chat_id` de `.env` est servi.
 
 | Commande | Effet |
 |---|---|
