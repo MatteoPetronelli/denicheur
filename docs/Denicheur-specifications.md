@@ -17,7 +17,7 @@ Deux recherches en parallèle :
 
 | Piste | Détail |
 |---|---|
-| **Stage** | 5 à 6 mois, début **janvier 2027**, février 2027 au plus tard. Profil : développeur web & IA. |
+| **Stage** | 2 à 6 mois, début **janvier 2027**, février 2027 au plus tard. Profil : développeur web & IA. |
 | **Alternance** | 1 à 2 ans, rythme **1 semaine école / 2 semaines entreprise** (déjà validé avec l'école, qui est déjà en cours). Début : **dès que possible**, y compris immédiat. Piste **prioritaire et urgente**. |
 
 Zone : **rayon de 25 km autour de Mareil-Marly (78750)**.

@@ -166,7 +166,7 @@ Variables du tableau de bord (pas dans `.env`) : `DB_PATH` (fichier SQLite), `CO
 | `inclure_teletravail` | Garder les offres en télétravail | `false` |
 | `niveau_vise` | Niveau de diplôme visé | `"6"` |
 | `pistes.alternance` | Codes ROME, durée, fréquence de collecte | M1805/M1806/M1807, 12-24 mois, toutes les 3 h |
-| `pistes.stage` | Lieu, mots-clés Adzuna, durée, début | Marly-le-Roi, 5-6 mois, 2027-01/02, toutes les 24 h |
+| `pistes.stage` | Lieu, mots-clés Adzuna, durée, début | Marly-le-Roi, 2-6 mois, 2027-01/02, toutes les 24 h |
 | `mots_cles_titre` | Au moins un mot dans le titre | développeur, web, data, python... |
 | `mots_exclus` | Un seul de ces mots rejette l'offre | senior, confirmé, manager, lead... |
 | `mots_bonus` | Mots qui favorisent une offre | claude code, cursor, copilot |

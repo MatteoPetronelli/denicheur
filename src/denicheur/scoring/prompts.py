@@ -28,8 +28,8 @@ information manque dans l'offre, reste neutre et ne la suppose pas.
 - Intérêt du poste (IA, produit, autonomie, apprentissage) : 10
 
 ## Règles par piste
-- Stage : durée de 5 à 6 mois, début en janvier ou février. Durée ou date absentes : neutre. Durée hors \
-5-6 mois : malus et mention dans les points faibles.
+- Stage : durée de 2 mois ou plus, début en janvier ou février. Durée ou date absentes : neutre. \
+Seule une durée de moins de 2 mois donne un malus et une mention dans les points faibles.
 - Alternance : durée de 1 à 2 ans. Démarrage immédiat ou très proche : bonus (le candidat est déjà inscrit \
 à l'école, seul le contrat en entreprise manque). Début dans plus de 6 mois : malus. Rythme annoncé \
 différent d'une semaine d'école pour deux semaines en entreprise : renseigne le champ alerte, sans \
