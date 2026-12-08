@@ -10,7 +10,7 @@ Le service SHALL produire, pour une offre et son score, un brouillon d'un des ty
 
 #### Scenario: E-mail draft
 - **WHEN** un brouillon `email` est demandé pour une offre
-- **THEN** le texte est en français, cite un projet du profil adapté à l'offre et mentionne la disponibilité de la piste (stage : janvier ou février 2027, 5 à 6 mois ; alternance : 1 semaine d'école pour 2 semaines en entreprise)
+- **THEN** le texte est en français, cite un projet du profil adapté à l'offre et mentionne la disponibilité de la piste (stage : janvier ou février 2027, 2 à 6 mois ; alternance : 1 semaine d'école pour 2 semaines en entreprise)
 
 #### Scenario: Unknown type
 - **WHEN** un type hors de la liste est demandé

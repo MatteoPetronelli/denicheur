@@ -26,7 +26,7 @@ _CONSIGNES = {
     ),
 }
 _DISPONIBILITE = {
-    Piste.STAGE: "stage de 5 à 6 mois à partir de janvier 2027, février 2027 au plus tard",
+    Piste.STAGE: "stage de 2 à 6 mois à partir de janvier 2027, février 2027 au plus tard",
     Piste.ALTERNANCE: (
         "alternance au rythme d'une semaine d'école pour deux semaines en entreprise, "
         "disponible dès que possible"

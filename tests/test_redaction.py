@@ -111,7 +111,7 @@ def test_message_utilisateur_porte_offre_projet_et_disponibilite():
 
 def test_disponibilite_du_stage():
     m = message_utilisateur(_offre(piste=Piste.STAGE), SCORE, "email")
-    assert "janvier 2027" in m and "5 à 6 mois" in m
+    assert "janvier 2027" in m and "2 à 6 mois" in m
 
 
 def test_contacts_effaces_de_la_description():
