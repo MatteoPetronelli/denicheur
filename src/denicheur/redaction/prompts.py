@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from denicheur.models import Entreprise, Offre, Piste, ScoreLLM
+from denicheur.redaction.projets import Projet
 from denicheur.scoring.prompts import MAX_DESCRIPTION, _nettoyer
 
 PROFILE = Path(__file__).resolve().parents[3] / "profile"
@@ -48,16 +49,22 @@ def message_systeme(dossier: Path = PROFILE) -> str:
     return "\n\n---\n\n".join(morceaux)
 
 
-def message_utilisateur(offre: Offre, score: ScoreLLM, type_: str) -> str:
+def _consigne_projet(projet: Projet) -> str:
+    detail = f" — {projet.description}" if projet.description else ""
+    return f"Projet à citer : {projet.nom}{detail}. Désigne-le par ce nom exact : {projet.nom}."
+
+
+def message_utilisateur(offre: Offre, score: ScoreLLM, type_: str, projet: Projet | None = None) -> str:
     bas, haut = PLAGES[type_]
     description = _nettoyer(offre.description)[:MAX_DESCRIPTION]
+    consigne = _consigne_projet(projet) if projet else f"Projet à citer : {score.projet_a_citer or 'aucun'}"
     return (
         f"{_CONSIGNES[type_]}, de {bas} à {haut} mots "
         f"(vise {(bas + haut) // 2} mots, jamais moins de {bas}).\n"
         f"Poste : {_nettoyer(offre.titre)}\n"
         f"Entreprise : {offre.entreprise or 'non précisée'}\n"
         f"Lieu : {offre.commune or 'non précisé'}\n"
-        f"Projet à citer : {score.projet_a_citer}\n"
+        f"{consigne}\n"
         f"Disponibilité à indiquer : {_DISPONIBILITE[offre.piste]}\n"
         "Le texte doit être complet et prêt à envoyer : aucun texte entre crochets, aucun trou à compléter. "
         "Si l'offre ne donne aucun détail propre à l'entreprise, parle du poste et de ses missions tels que "
@@ -86,11 +93,16 @@ def _champ(texte: str | None, defaut: str) -> str:
     return propre or defaut
 
 
-def message_utilisateur_entreprise(entreprise: Entreprise, type_: str) -> str:
-    """Candidature spontanée : le modèle ne reçoit que le nom, l'activité et la commune."""
+def message_utilisateur_entreprise(entreprise: Entreprise, type_: str, projet: Projet | None = None) -> str:
+    """Candidature spontanée : de l'entreprise, le modèle ne reçoit que nom, activité et commune."""
     if type_ not in TYPES_ENTREPRISE:
         raise ValueError(f"Type de brouillon inconnu pour une entreprise : {type_}")
     bas, haut = PLAGES[type_]
+    consigne = (
+        _consigne_projet(projet)
+        if projet
+        else "Projet à citer : choisis le projet du profil le plus proche de l'activité de l'entreprise."
+    )
     return (
         f"{_CONSIGNES_ENTREPRISE[type_]}, de {bas} à {haut} mots "
         f"(vise {(bas + haut) // 2} mots, jamais moins de {bas}).\n"
@@ -100,7 +112,7 @@ def message_utilisateur_entreprise(entreprise: Entreprise, type_: str) -> str:
         f"Disponibilité à indiquer : {_DISPONIBILITE[Piste.ALTERNANCE]}\n"
         "Il n'y a pas de poste précis : ne cite aucun intitulé de poste et présente une candidature "
         "pour une alternance en développement.\n"
-        "Projet à citer : choisis le projet du profil le plus proche de l'activité de l'entreprise.\n"
+        f"{consigne}\n"
         "Tu ne sais rien d'autre sur cette entreprise : n'invente ni produit, ni client, ni chiffre, "
         "ni recrutement en cours.\n"
         "Le texte doit être complet et prêt à envoyer : aucun texte entre crochets, "

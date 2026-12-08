@@ -10,12 +10,13 @@ import docx
 from fpdf import FPDF
 
 from denicheur.models import Offre
+from denicheur.pipeline.normalize import normaliser_texte
 from denicheur.redaction.cible import Cible, en_cible
 from denicheur.redaction.gmail_drafts import corps_pour_gmail
+from denicheur.redaction.projets import LIENS, Projet, lire_projets
 from denicheur.redaction.prompts import PROFILE
 
 IDENTITE = PROFILE / "identite.md"
-LIENS = PROFILE / "liens.md"
 # Valeur par défaut ; `LETTRES_DIR` dans l'environnement la remplace.
 DOSSIER_LETTRES = Path.home() / "Desktop" / "Matteo" / "lettres motivation taf"
 _CHAMPS = ("nom", "adresse", "ville", "telephone", "email")
@@ -61,7 +62,7 @@ def lire_identite(chemin: Path = IDENTITE) -> Identite:
 class Liens(NamedTuple):
     """Liens publics ajoutés sous la signature, comme dans les lettres d'origine."""
 
-    projets: tuple[tuple[str, str], ...] = ()  # (mot-clé en minuscules, URL)
+    projets: tuple[Projet, ...] = ()
     github: str | None = None
     linkedin: str | None = None
 
@@ -70,28 +71,22 @@ SANS_LIENS = Liens()
 
 
 def lire_liens(chemin: Path = LIENS) -> Liens:
-    """Fichier facultatif : `github:`, `linkedin:` et `projet <mot-clé>:` suivis d'une URL."""
+    """Fichier facultatif : `github:`, `linkedin:` et les lignes `projet …` du catalogue."""
     try:
         lignes = chemin.read_text(encoding="utf-8").splitlines()
     except OSError:
         return Liens()
-    projets: list[tuple[str, str]] = []
-    autres: dict[str, str] = {}
+    autres = {}
     for ligne in lignes:
         cle, _, url = ligne.partition(":")
-        cle, url = cle.strip().lower(), url.strip()
-        if not url:
-            continue
-        if cle.startswith("projet "):
-            projets.append((cle.removeprefix("projet ").strip(), url))
-        else:
-            autres[cle] = url
-    return Liens(tuple(projets), autres.get("github"), autres.get("linkedin"))
+        if url.strip():
+            autres[cle.strip().lower()] = url.strip()
+    return Liens(lire_projets(chemin), autres.get("github"), autres.get("linkedin"))
 
 
 def _lignes_liens(corps: str, liens: Liens) -> list[str]:
-    bas = corps.lower()
-    lignes = [f"Projet : {url}" for mot, url in liens.projets if mot in bas]
+    texte = normaliser_texte(corps)
+    lignes = [f"Projet : {p.url}" for p in liens.projets if p.url and normaliser_texte(p.nom) in texte]
     if liens.github:
         lignes.append(f"GitHub : {liens.github}")
     if liens.linkedin:

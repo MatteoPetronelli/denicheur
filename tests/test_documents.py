@@ -224,8 +224,8 @@ def test_liens_absents_pas_d_erreur_et_rien_a_ajouter(tmp_path):
 def test_lire_liens(liens):
     assert liens.github == "https://github.com/jeanne-exemple/"
     assert liens.linkedin == "https://www.linkedin.com/in/jeanne-exemple/"
-    assert dict(liens.projets) == {
-        "riftmind": "https://github.com/jeanne-exemple/riftmind",
+    assert {p.nom: p.url for p in liens.projets} == {
+        "RiftMind": "https://github.com/jeanne-exemple/riftmind",
         "assistant boursier": "https://github.com/jeanne-exemple/finance",
     }
 
@@ -263,3 +263,19 @@ def test_les_liens_ne_viennent_jamais_de_la_ligne_de_profil(identite, dossier, l
     brut = "Madame, Monsieur,\n\nBonjour.\n\nÉléments du profil utilisés : RiftMind"
     pdf, _ = ecrire_lettre(brut, _offre(), identite, dossier, JOUR, liens)
     assert "riftmind" not in _texte_pdf(pdf)
+
+
+@pytest.mark.parametrize(("catalogue", "cite"), [("NanoDrop", "Nanodrop"), ("Recettes", "recéttes")])
+def test_lien_malgre_la_casse_et_les_accents(tmp_path, identite, dossier, catalogue, cite):
+    f = tmp_path / "l.md"
+    f.write_text(f"projet {catalogue}: https://x.test/p | Rust\n", encoding="utf-8")
+    texte = TEXTE_RIFTMIND.replace("RiftMind en", f"{cite} en")
+    pdf, _ = ecrire_lettre(texte, _offre(), identite, dossier, JOUR, lire_liens(f))
+    assert "https://x.test/p" in _texte_pdf(pdf)
+
+
+def test_projet_sans_url_cite_sans_ligne_de_lien(tmp_path, identite, dossier):
+    f = tmp_path / "l.md"
+    f.write_text("projet RiftMind: | Rust, Tauri\n", encoding="utf-8")
+    pdf, _ = ecrire_lettre(TEXTE_RIFTMIND, _offre(), identite, dossier, JOUR, lire_liens(f))
+    assert "Projet :" not in _texte_pdf(pdf)

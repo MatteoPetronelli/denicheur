@@ -49,7 +49,7 @@ def format_offre(o: Offre, s: ScoreLLM, *, alerte: bool = False) -> str:
         "✅ " + ", ".join(_e(p, 150) for p in s.points_forts[:MAX_ELEMENTS]) if s.points_forts else None,
         "➖ " + ", ".join(_e(p, 150) for p in s.points_faibles[:MAX_ELEMENTS]) if s.points_faibles else None,
         f"⚠️ {_e(s.alerte, 300)}" if s.alerte else None,
-        f"💡 Projet à citer : {_e(s.projet_a_citer, 100)}",
+        f"💡 Projet à citer : {_e(s.projet_a_citer, 100)}" if s.projet_a_citer else None,
         f'🔗 <a href="{escape(o.url)}">Voir l\'offre</a>',
     ]
     return "\n".join(ligne for ligne in lignes if ligne)

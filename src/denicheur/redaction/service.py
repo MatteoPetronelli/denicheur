@@ -10,6 +10,7 @@ import httpx
 
 from denicheur.config import LLMConfig
 from denicheur.models import Entreprise, Offre, ScoreLLM
+from denicheur.redaction.projets import Projet, choisir_projet, lire_projets, projet_pour_offre
 from denicheur.redaction.prompts import (
     LIGNE_PROFIL,
     PLAGES,
@@ -97,14 +98,19 @@ class Redacteur:
         if type_ not in TYPES:
             raise ValueError(f"Type de brouillon inconnu : {type_}")
         systeme = message_systeme(self.dossier)  # lève avant tout appel si un fichier manque
-        return self._produire(systeme, message_utilisateur(offre, score, type_), type_)
+        projet = projet_pour_offre(offre, self._catalogue())
+        return self._produire(systeme, message_utilisateur(offre, score, type_, projet), type_)
 
     def rediger_entreprise(self, entreprise: Entreprise, type_: str) -> str:
         """Candidature spontanée (`spontanee` ou `lettre`) ; la relance n'existe pas pour une entreprise."""
         if type_ not in TYPES_ENTREPRISE:
             raise ValueError(f"Type de brouillon inconnu pour une entreprise : {type_}")
         systeme = message_systeme(self.dossier)
-        return self._produire(systeme, message_utilisateur_entreprise(entreprise, type_), type_)
+        projet = choisir_projet(f"{entreprise.nom}\n{entreprise.activite or ''}", self._catalogue())
+        return self._produire(systeme, message_utilisateur_entreprise(entreprise, type_, projet), type_)
+
+    def _catalogue(self) -> tuple[Projet, ...]:
+        return lire_projets(self.dossier / "liens.md")
 
     def _produire(self, systeme: str, utilisateur: str, type_: str) -> str:
         plage = PLAGES[type_]

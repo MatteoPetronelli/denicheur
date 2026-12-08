@@ -189,7 +189,7 @@ Ne jamais changer le modèle ni les options entre deux requêtes du même type (
 | `profile/profil.md` | Profil envoyé au LLM (sans données personnelles) | oui |
 | `profile/regles_ecriture.md`, `profile/lettre_modele.md` | Style d'écriture et modèle de lettre | oui |
 | `profile/identite.md` | En-tête et signature des lettres, jamais lu par le LLM | non |
-| `profile/liens.md` | Liens GitHub et LinkedIn sous la signature | non |
+| `profile/liens.md` | Liens GitHub et LinkedIn, et catalogue des projets (voir « Brouillons et lettres ») | non |
 | `profile/cv_*.md`, `CV_base/` | CV avec coordonnées | non |
 
 ## Commandes
@@ -429,6 +429,7 @@ Chaque jour après le digest, `entreprises.liste_par_jour` entreprises jamais vu
 - « 📄 Lettre PDF » écrit la lettre, en PDF et en DOCX dans `LETTRES_DIR`, et envoie les fichiers dans Telegram.
 - « 📥 Créer le brouillon Gmail » dépose le texte (ou le message d'accompagnement avec le PDF en pièce jointe) dans les brouillons Gmail par IMAP APPEND.
 - Les règles d'écriture sont dans `profile/regles_ecriture.md` : vouvoiement, jamais d'invention de compétences, un projet concret et un détail propre à l'entreprise.
+- **Projet cité** : `profile/liens.md` est le catalogue, une ligne par projet : `projet <nom>: <url> | <technologies> ; <ce que ça montre>`. Le programme (pas le modèle) retient le projet dont les **technologies**, avant le « ; », recoupent le plus l'offre ; sans indice, le choix varie d'une annonce à l'autre. Pour orienter un choix, ajoute des mots-clés avant le « ; » (par exemple `IA, agents`). Le lien s'ajoute sous la signature quand la lettre cite le nom du projet ; une URL vide (dépôt privé) laisse le projet citable sans lien.
 - **Rien n'est jamais envoyé** : tu relis et tu envoies toi-même.
 
 ## Alertes e-mail (Gmail)

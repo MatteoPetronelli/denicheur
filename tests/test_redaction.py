@@ -90,7 +90,7 @@ def test_systeme_sans_cv_local_ni_contact(profil):
 def test_systeme_reel_sans_donnee_personnelle():
     s = message_systeme()
     assert not TEL.search(s) and not EMAIL.search(s)
-    assert "RiftMind" in s and "Exa informatique" in s
+    assert "Exa informatique" in s
 
 
 @pytest.mark.parametrize("manquant", ["regles_ecriture.md", "lettre_modele.md", "profil.md"])
@@ -311,3 +311,27 @@ def test_l_identite_locale_n_entre_jamais_dans_le_prompt(profil):
     _redacteur(ollama, profil).rediger(_offre(), SCORE, "lettre")
     envoye = ollama.requetes[0].content.decode("utf-8")
     assert "IDENTITE-SECRETE" not in envoye and "moi@exemple.fr" not in envoye
+
+
+CATALOGUE = (
+    "projet recettes: https://x.test/r | Next.js, React, TypeScript\n"
+    "projet VibeDiff: https://x.test/v | Rust, Tree-Sitter\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("titre", "proposition", "attendu"),
+    [
+        ("Développeur Rust", "inconnu", "VibeDiff — Rust, Tree-Sitter"),
+        ("Développeur React", "inconnu", "recettes — Next.js, React, TypeScript"),
+        ("Développeur React", "VibeDiff", "recettes — Next.js, React, TypeScript"),  # le code décide
+    ],
+)
+def test_le_redacteur_recoit_le_projet_du_catalogue_sans_url(profil, titre, proposition, attendu):
+    (profil / "liens.md").write_text(CATALOGUE, encoding="utf-8")
+    ollama = Ollama(_texte(150))
+    score = SCORE.model_copy(update={"projet_a_citer": proposition})
+    _redacteur(ollama, profil).rediger(_offre(titre=titre), score, "email")
+    message = ollama.corps()["messages"][1]["content"]
+    assert f"Projet à citer : {attendu}" in message and "par ce nom exact" in message
+    assert "http" not in message

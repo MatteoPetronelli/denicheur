@@ -170,3 +170,15 @@ def test_ollama_arrete_leve_ollama_indisponible(profil):
 
 def test_redacteur_est_bien_la_meme_classe(profil):
     assert isinstance(_redacteur(Ollama(), profil), Redacteur)
+
+
+@pytest.mark.parametrize("type_", ["spontanee", "lettre"])
+def test_l_entreprise_recoit_un_projet_du_catalogue(profil, type_):
+    (profil / "liens.md").write_text(
+        "projet VibeDiff: https://x.test/v | Rust, Tree-Sitter\n", encoding="utf-8"
+    )
+    ollama = Ollama(_texte(150 if type_ == "spontanee" else 270))
+    _redacteur(ollama, profil).rediger_entreprise(_ent(), type_)
+    message = ollama.corps()["messages"][1]["content"]
+    assert "Projet à citer : VibeDiff — Rust, Tree-Sitter" in message
+    assert "choisis le projet" not in message and "http" not in message

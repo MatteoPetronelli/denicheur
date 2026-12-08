@@ -242,3 +242,9 @@ def test_digest_exclut_une_offre_deja_suivie_meme_jamais_notifiee(session, statu
     session.commit()
     vues = []
     assert envoyer_digest(session, _api(vues), cfg, NOW) == 0
+
+
+def test_message_d_offre_sans_projet_n_affiche_pas_de_ligne_vide():
+    assert "Projet à citer" not in format_offre(
+        _offre(), _score(80).model_copy(update={"projet_a_citer": ""})
+    )

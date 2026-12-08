@@ -13,6 +13,7 @@ from denicheur.db import repo
 from denicheur.db.base import make_engine, migrer
 from denicheur.models import Offre, Piste, ScoreLLM
 from denicheur.pipeline.dedupe import cle_dedup
+from denicheur.redaction.projets import Projet
 from denicheur.scoring.compare import ScorerFactice, comparer
 from denicheur.scoring.llm import OllamaIndisponible, OllamaScorer, ScoreInvalide, Usage, plafonner
 from denicheur.scoring.prompts import system_scoring, user_message
@@ -56,7 +57,7 @@ def _score(n=80):
 def test_prompt_systeme_stable_et_sans_date():
     assert system_scoring() == system_scoring()
     assert not re.search(r"\d{4}-\d{2}-\d{2}", system_scoring())  # pas de date du jour
-    assert "RiftMind" in system_scoring()  # profil inclus
+    assert "Exa informatique" in system_scoring()  # profil inclus
     assert "présentiel" in system_scoring()  # l'école exige du présentiel
 
 
@@ -269,3 +270,16 @@ def test_le_scorer_ollama_plafonne():
     contenu = _score(90).model_dump_json()
     score, _ = _ollama(lambda req: _reponse(contenu)).scorer(_offre(distance_km=62.0), JOUR)
     assert score.score == 45
+
+
+def test_le_projet_stocke_est_choisi_par_le_code(session):
+    catalogue = (Projet("Autre", "", "Java"), Projet("VibeDiff", "", "Dev"))
+    offres = _inserer(session, 1)  # titre « Dev 0 »
+    scorer_offres(session, offres, cfg, Faux(), NOW, catalogue=catalogue)
+    assert repo.lire_score(session, offres[0][0]).projet_a_citer == "VibeDiff"  # pas « RiftMind » du modèle
+
+
+def test_sans_catalogue_la_reponse_du_modele_est_gardee(session):
+    offres = _inserer(session, 1)
+    scorer_offres(session, offres, cfg, Faux(), NOW, catalogue=())
+    assert repo.lire_score(session, offres[0][0]).projet_a_citer == "RiftMind"

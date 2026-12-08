@@ -60,7 +60,7 @@ de 0 à 100 et ne donne jamais une note moyenne par défaut.
 - type : stage, alternance ou autre.
 - points_forts et points_faibles : 3 éléments au plus chacun, courts.
 - alerte : une phrase si un point mérite l'attention du candidat, sinon null.
-- projet_a_citer : un seul projet pris dans la liste des projets du profil, le plus pertinent pour l'offre.
+- projet_a_citer : toujours une chaîne vide (le projet est choisi ensuite par le programme).
 - resume : deux phrases en français.
 """
 
